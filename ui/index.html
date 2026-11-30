@@ -851,8 +851,16 @@ async function loadNhap(){
   try {
     const r = await api('/api/nhap'), sv = (r.ds || []).filter(x => x && x.id);
     const tM = ds => Math.max(0, ...ds.map(x => x.t || 0));
-    if (sv.length && tM(sv) >= tM(S.nhap.ds)) { const cu = S.nhap.ds; nhapDat(sv.map(x => Object.assign(x, {anh: (cu.find(y => y.id === x.id) || {}).anh || []})), r.cur); store.set('poly-nhap-ds', {ds: S.nhap.ds.map(nhapGon), cur: S.nhap.cur}); }
-    else luuNhap();   // máy chưa có nháp (lần đầu) hoặc bản trong trình duyệt mới hơn: đẩy lên máy
+    // fen 30/11 12h11 "sao bài nháp máy con mất hết rồi": máy con mở app bằng link Cloudflare, máy shop khởi động lại là link đổi
+    // -> trình duyệt coi là trang mới, chỉ có 1 nháp trống vừa tạo (giờ = bây giờ, "mới hơn") -> trước đẩy lên đè mất hết nháp trên máy.
+    // Giờ: trình duyệt chỉ có nháp trống thì lấy nháp trên máy; trình duyệt mới hơn thì vẫn giữ các nháp có chữ mà chỉ máy có.
+    const coChu = S.nhap.ds.some(x => !nhapRong(x));
+    if (sv.length && (!coChu || tM(sv) >= tM(S.nhap.ds))) { const cu = S.nhap.ds; nhapDat(sv.map(x => Object.assign(x, {anh: (cu.find(y => y.id === x.id) || {}).anh || []})), r.cur); store.set('poly-nhap-ds', {ds: S.nhap.ds.map(nhapGon), cur: S.nhap.cur}); }
+    else {   // máy chưa có nháp (lần đầu) hoặc bản trong trình duyệt mới hơn: đẩy lên máy, không bỏ nháp có chữ chỉ máy có
+      const co = new Set(S.nhap.ds.map(x => x.id)), them = sv.filter(x => !co.has(x.id) && !nhapRong(x));
+      if (them.length) S.nhap.ds = them.map(x => Object.assign(x, {anh: []})).concat(S.nhap.ds).slice(-20);
+      luuNhap();
+    }
   } catch(e) {}
   S.nhap.ds.forEach(x => { if (x.briefJob && x !== S.form) pollBrief(x); if (x.chatJob && x !== S.form) pollChat(x); });
 }
@@ -2436,7 +2444,7 @@ async function lsDialog(){
   try { ds = (await api('/api/lich-su-brief')).ds || []; } catch(e) { setH($('#lsL'), `<p class="err">${esc(e.message)}</p>`); return; }
   if (!m.isConnected) return;      // đã đóng hộp (vd bấm 📂 Mở bài có sẵn) trong lúc tải
   const nhan = x => x.loai === 'bai' ? (TT_BAI[x.trang_thai] || x.trang_thai) + (x.trang_thai === 'hen' && x.hen_luc ? ' ' + henTxt(x.hen_luc) : '') + (x.ngay ? ' · đăng ' + x.ngay : '')
-    : x.loai === 'nhap' ? 'Nháp đã bỏ'
+    : x.loai === 'nhap' ? (x.mat ? 'Nháp bị mất (app tự cất lại)' : 'Nháp đã bỏ')
     : x.trung ? 'Claude báo trùng, không viết' : x.bai ? 'Claude viết · đã dựng thành "' + (x.bai_ten || 'bài') + '"' : 'Claude viết · chưa dựng';
   const ve = () => {
     const dem = kk => ds.filter(x => !kk || x.kenh === kk).length;

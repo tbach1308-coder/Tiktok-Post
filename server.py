@@ -2388,12 +2388,58 @@ def nhap_doc(fn="nhap.json"):
     return {"ds": ds, "cur": d.get("cur") or "", "co": bool(d)}
 
 
+def _nhap_co_chu(x):
+    return isinstance(x, dict) and (any(str(x.get(k) or "").strip() for k in ("brief", "chude", "ten", "note", "kho")) or bool(x.get("chat")))
+
+
+def _nhap_giu_mat(fn, cu, ds):
+    """fen 30/11 12h11 "sao bài nháp máy con mất hết rồi": trang mới (link máy con đổi) đẩy 1 nháp trống lên đè hết nháp.
+    Nháp có chữ mà danh sách mới không còn: cất vào nhap-bo.json (xem / lấy lại ở Lịch sử brief), trừ nháp fen bấm ✕ (đã cất);
+    giữ thêm bản sao cả danh sách cũ ở nhap-sao/<tên file> (20 lần gần nhất). Gọi trong LOCK."""
+    con = {x.get("id") for x in ds}
+    mat = [x for x in cu if _nhap_co_chu(x) and x.get("id") not in con]
+    if not mat:
+        return 0
+    m = re.fullmatch(r"nhap-([\w-]+)\.json", fn)
+    may = m.group(1) if m else None
+    p = os.path.join(APP, "nhap-bo.json")
+    bo = read_json(p, []) or []
+    da = {(b.get("id"), b.get("t")) for b in bo if isinstance(b, dict)}
+    vua = {b.get("id") for b in bo if isinstance(b, dict) and now() - (b.get("bo_luc") or 0) < 300}
+    moi = 0
+    for x in mat:
+        if (x.get("id"), x.get("t")) in da or x.get("id") in vua:   # fen bấm ✕: trang đã cất trước khi lưu danh sách
+            continue
+        y = dict(x, bo_luc=now(), mat=True)
+        if may:
+            y["may"] = may
+        bo.append(y)
+        moi += 1
+    if moi:
+        write_json(p, bo[-100:])
+    d = os.path.join(APP, "nhap-sao")
+    os.makedirs(d, exist_ok=True)
+    ps = os.path.join(d, fn)
+    sao = read_json(ps, []) or []
+    sao.append({"t": now(), "mat": [x.get("id") for x in mat], "ds": cu})
+    write_json(ps, sao[-20:])
+    log("nhap %s: %d nhap co chu khong con trong danh sach moi (%d cat vao Lich su brief) -> ban sao nhap-sao\\%s"
+        % (fn, len(mat), moi, fn))
+    return moi
+
+
 def nhap_luu(data, fn="nhap.json"):
     """Các nháp ở Bài mới (mỗi nháp 1 brief riêng). Trang gửi cả danh sách mỗi lần sửa (chờ 0,6 giây). Máy dùng chung: file riêng."""
     ds = [y for y in (_sach_nhap(x) for x in (data.get("ds") or [])[:30]) if y]
     _sua_kenh_nhap(ds)
     with LOCK:
-        write_json(os.path.join(APP, fn), {"ds": ds, "cur": str(data.get("cur") or "")[:40], "t": now()})
+        p = os.path.join(APP, fn)
+        cu = [x for x in ((read_json(p, {}) or {}).get("ds") or []) if isinstance(x, dict)]
+        try:
+            _nhap_giu_mat(fn, cu, ds)
+        except Exception as e:
+            log("nhap %s: loi giu nhap bi mat: %s" % (fn, e))
+        write_json(p, {"ds": ds, "cur": str(data.get("cur") or "")[:40], "t": now()})
     return {"ok": True, "n": len(ds)}
 
 
@@ -2462,7 +2508,7 @@ def lich_su_brief(may=None):
         if isinstance(x, dict) and ((x.get("brief") or "").strip() or (x.get("chude") or "").strip()):
             ds.append({"id": "nhap-%s-%d" % (x.get("id"), int(x.get("bo_luc") or 0)), "loai": "nhap", "kenh": x.get("kenh"),
                        "ten": x.get("ten") or x.get("chude") or "", "t": x.get("bo_luc") or x.get("t"), "trang_thai": "bo",
-                       "brief": (x.get("brief") or "").strip(), "chude": x.get("chude") or ""})
+                       "brief": (x.get("brief") or "").strip(), "chude": x.get("chude") or "", **({"mat": True} if x.get("mat") else {})})
     ds.sort(key=lambda x: -(x.get("t") or 0))
     # bản Claude viết đã đem đi dựng (fen có sửa ít nhiều): ghi tên bài đó
     bai = sorted([x for x in ds if x["loai"] == "bai"], key=lambda x: x["t"] or 0)
