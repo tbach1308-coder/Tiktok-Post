@@ -193,6 +193,17 @@ upd(1, 'completed'); upd(2, 'in_progress')
 kenh = 'iPad' if 'iPad (' in prompt else 'Laptop'
 folder = os.path.join(HERE, 'ws', kenh, 'T10_Bai%s_28-10' % sid[-5:])
 os.makedirs(folder, exist_ok=True)
+# fen 1/12 13h14: Claude Code chạy ngầm cắt agent nền sau 10 phút chờ -> lượt "ok" mà chưa có slide (agentcat.py)
+open(os.path.join(HERE, 'env-bg.txt'), 'w').write(os.environ.get('CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS', ''))
+if ('AGENTCAT' in prompt and '--resume' not in a) or os.path.exists(os.path.join(HERE, 'FAKE_AGENTCAT')):
+    out({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "agc", "name": "Agent", "input": {"description": "Tải ảnh Omen, TUF, nền mờ", "subagent_type": "general-purpose", "run_in_background": True}}]}})
+    out({"type": "assistant", "message": {"content": [{"type": "text", "text": "THU_MUC_BAI=" + folder}]}})
+    out({"type": "result", "subtype": "success", "is_error": False, "result": "Đang chờ agent tải ảnh trả kết quả.", "session_id": sid, "duration_ms": 3000, "num_turns": 9, "total_cost_usd": 0.6})
+    sys.stderr.write('Background tasks still running 10m after the last turn (subagent "Tải ảnh Omen, TUF, nền mờ"); stopping them. Set CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 to wait indefinitely.\n')
+    sys.exit(0)
+if 'KHONGSLIDE' in prompt and '--resume' not in a:
+    out({"type": "result", "subtype": "success", "is_error": False, "result": "Đã chốt brief và caption.\nTHU_MUC_BAI=" + folder, "session_id": sid, "duration_ms": 3000, "num_turns": 9, "total_cost_usd": 0.6})
+    sys.exit(0)
 out({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "c1", "name": "Bash", "input": {"command": "curl -L -o ...", "description": "Tải ảnh PSREF P14s Gen 4 cỡ gốc 2000x2000"}}]}})
 out({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "r1", "name": "Read", "input": {"file_path": "E:\\Social Claude\\Anh tai ve\\tai-ve-28-10\\p14s-ct1-03.png"}}]}})
 upd(2, 'completed'); upd(3, 'completed'); upd(4, 'completed'); upd(5, 'in_progress')

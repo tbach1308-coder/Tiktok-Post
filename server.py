@@ -1435,6 +1435,55 @@ def _doc_dong(st, body, n):
             log("parse loi: " + traceback.format_exc())
 
 
+_BG_CAT = re.compile(r"Background tasks still running ([\d.]+\s*\w+) after the last turn(?: \(([^)]*)\))?")
+
+
+def _xet_dung_do(jid, job, last, res):
+    """fen 1/12 13h14 "chạy xong không xem được": lượt Dựng / Chạy tiếp / Sửa kết thúc "ok" nhưng Claude Code đã cắt agent nền
+    (chờ quá giới hạn sau lượt cuối) hoặc Dựng xong mà chưa có slide nào -> không báo Xong: báo dừng giữa chừng (đỏ) và
+    tự Chạy tiếp 1 lần (lượt tự chạy tiếp mà lại dừng thì để fen bấm). Gọi trong LOCK (parse_job)."""
+    err = read_text(os.path.join(job_dir(jid), "stderr-%d.txt" % last["n"]))[-4000:]
+    m = _BG_CAT.search(err)
+    txt = (res[-1]["text"] if res else "") or ""
+    chua_slide = last.get("kind") in ("dung", "tiep") and not list_slides(job.get("thu_muc_bai")) and "HOI_FEN:" not in txt
+    if not m and not chua_slide:
+        return
+    if m:
+        ten = re.search(r'"([^"]+)"', m.group(2) or "")
+        ly = "Claude dừng giữa chừng: agent %s chạy quá %s nên bị Claude Code cắt, bài chưa làm xong." % (
+            ("\"%s\"" % ten.group(1)) if ten else "nền", m.group(1).replace("m", " phút").replace("s", " giây"))
+    else:
+        ly = "Claude kết thúc lượt mà chưa dựng được slide nào."
+    job["status"] = last["ket_qua"] = "loi"
+    last["ly_do"] = job["loi_chay"] = short(ly, 300)
+    tu = not last.get("tu_tiep") and bool(job.get("session_id"))
+    log("dung do %s luot %d: %s%s" % (jid, last["n"], "agent nen bi cat (%s)" % m.group(0)[:160] if m else "chua co slide",
+                                     " -> tu chay tiep" if tu else ""))
+    if tu:
+        last["tu_tiep_cho"] = True
+        threading.Thread(target=_tu_chay_tiep, args=(jid, last["n"]), daemon=True).start()
+
+
+def _tu_chay_tiep(jid, n):
+    """Tự bấm Chạy tiếp 1 lần cho lượt vừa dừng giữa chừng (_xet_dung_do)."""
+    time.sleep(3)
+    try:
+        with LOCK:
+            job = load_job(jid)
+            run = (job or {}).get("runs", [{}])[-1] if job else {}
+            if not job or job.get("status") != "loi" or run.get("n") != n or not run.get("tu_tiep_cho") \
+                    or job.get("cho_han_muc") or job.get("stop_req"):
+                return
+            if not resolve_claude():
+                return
+            chay_lai_job(job, True)
+            job["runs"][-1].update(tu_tiep=True, label="Tự chạy tiếp")
+            save_job(job)
+        log("tu chay tiep %s sau luot %d" % (jid, n))
+    except Exception as e:
+        log("tu chay tiep %s loi: %s" % (jid, e))
+
+
 def parse_job(jid):
     """Doc tiep phan log moi cua moi luot chay, cap nhat cache.
     Doc job.json TRONG LOCK: 2 luong cung luc (trang hoi + Dung) khong ghi de len nhau."""
@@ -1519,6 +1568,9 @@ def parse_job(jid):
                     last["ly_do"] = job["loi_chay"] = short(txt or "Dựng trên Canva chưa ra slide nào", 300)
                     if "Chưa nối được Canva" in txt:
                         canva_ghi_tt("chua", "Dựng bằng Canva", txt)
+                if job["status"] == "xong" and job.get("dung_bang") != "canva" and last.get("kind") in ("dung", "tiep", "sua") \
+                        and job.get("loai") not in VIEC_AN:
+                    _xet_dung_do(jid, job, last, res)
                 if last.get("kind") == "canva":
                     canva_chot(jid, job, last, res)
                 _danh_dau_ket(st, last)
@@ -1989,6 +2041,9 @@ def start_run(job, prompt, kind, resume=None, label=None, model=None, them_dir=N
     # trước nằm trong E:\Social Claude\.claude\settings.json (cần tin thư mục); app tự đặt để tài khoản / user nào cũng như nhau
     env.setdefault("PYTHONUTF8", "1")
     env.setdefault("CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "8")
+    # fen 1/12 13h14 "chạy xong không xem được": chạy ngầm (-p) Claude Code chỉ chờ agent nền 10 phút sau lượt cuối rồi cắt
+    # (agent tải ảnh chạy lâu -> bài dừng ở bước chờ ảnh, chưa có slide). Cho chờ tới 40 phút (config "cho_agent_nen_phut").
+    env.setdefault("CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", str(int(float(CFG.get("cho_agent_nen_phut") or 40) * 60000)))
     if IS_MAC:
         mac_env(env)
     kw = {}
@@ -5677,7 +5732,8 @@ def _bao_mot_bai(jid):
         ls.append("Mở app Poly Dựng Bài để xem và Đăng TikTok.")
         _bao_tg("\n".join(ls), sl[0]["path"] if sl else None, noi, jid if sl else None)
     else:
-        _bao_tg("⚠️ Bài %s (%s) dừng giữa chừng sau %d phút: %s\nMở app bấm Chạy tiếp." % (ten, kenh, phut, short(v.get("ly_do") or "không rõ lý do", 300)), None, noi)
+        _bao_tg("⚠️ Bài %s (%s) dừng giữa chừng sau %d phút: %s\n%s" % (ten, kenh, phut, short(v.get("ly_do") or run.get("ly_do") or "không rõ lý do", 300),
+                "App đang tự Chạy tiếp, xong sẽ báo." if run.get("tu_tiep_cho") else "Mở app bấm Chạy tiếp."), None, noi)
 
 
 def theo_doi():

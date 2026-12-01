@@ -1,4 +1,5 @@
 Lượt trước bị dừng hoặc lỗi giữa chừng. Xem lại task list, thư mục bài và log Photoshop, làm tiếp từ bước còn dở theo plugin poly-carousel; bước đã xong thì không làm lại. Không hỏi fen.
+Agent giao ở lượt trước có thể đã bị dừng giữa chừng (Claude Code cắt agent nền chạy quá lâu sau lượt cuối): xem nó đã làm được gì (ảnh đã tải, file đã ghi), phần còn thiếu thì tự làm hoặc giao lại và chờ agent trả kết quả rồi mới kết thúc lượt.
 Agent duyệt (poly-carousel:duyet-bai) và agent thiết kế (poly-carousel:thiet-ke) luôn gọi với model "opus" (tham số model của Agent), kể cả khi phiên này chạy model khác.
 Giá: chỉ ghi giá khi brief có giá hoặc fen nhắn cần giá. Không tự thêm, không tự đổi giá (giữ đúng chữ giá fen viết, kể cả "chờ giá Việt Nam").
 Viết lệnh để không bị chặn quyền (chạy ngầm không ai bấm cho phép được; bài trước bị chặn 12 lần, mỗi lần phải viết lại):
