@@ -2447,12 +2447,32 @@ def _nhap_co_chu(x):
     return isinstance(x, dict) and (any(str(x.get(k) or "").strip() for k in ("brief", "chude", "ten", "note", "kho")) or bool(x.get("chat")))
 
 
+def _brief_dau(b):
+    return re.sub(r"\s+", " ", b or "").strip()[:60]
+
+
+def _brief_vua_chay(gio=1800):
+    """Đầu brief (60 chữ) của các bài tạo trong 30 phút qua: nháp thành bài thì trang bỏ nháp khỏi danh sách."""
+    out = set()
+    try:
+        for jid in sorted(os.listdir(JOBS), reverse=True)[:40]:
+            j = read_json(os.path.join(JOBS, jid, "job.json"), {}) or {}
+            if now() - (j.get("created") or 0) <= gio and _brief_dau(j.get("brief")):
+                out.add(_brief_dau(j.get("brief")))
+    except OSError:
+        pass
+    return out
+
+
 def _nhap_giu_mat(fn, cu, ds):
     """fen 30/11 12h11 "sao bài nháp máy con mất hết rồi": trang mới (link máy con đổi) đẩy 1 nháp trống lên đè hết nháp.
     Nháp có chữ mà danh sách mới không còn: cất vào nhap-bo.json (xem / lấy lại ở Lịch sử brief), trừ nháp fen bấm ✕ (đã cất);
     giữ thêm bản sao cả danh sách cũ ở nhap-sao/<tên file> (20 lần gần nhất). Gọi trong LOCK."""
     con = {x.get("id") for x in ds}
     mat = [x for x in cu if _nhap_co_chu(x) and x.get("id") not in con]
+    if mat:      # nháp vừa bấm Chạy / Lên lịch thành bài (trang tự bỏ khỏi danh sách): đã có ở Lịch sử brief, không cất
+        da_chay = _brief_vua_chay()
+        mat = [x for x in mat if not (_brief_dau(x.get("brief")) and _brief_dau(x.get("brief")) in da_chay)]
     if not mat:
         return 0
     m = re.fullmatch(r"nhap-([\w-]+)\.json", fn)

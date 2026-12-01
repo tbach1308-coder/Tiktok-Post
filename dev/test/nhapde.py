@@ -89,10 +89,22 @@ req(K, '/api/nhap', {"ds": d3 + [{"id": "nF", "kenh": "ipad", "t": t + 4000}], "
 check('sửa / thêm nháp: không cất gì', len(bo()) == n2, bo()[n2:])
 
 # 5) máy shop (nhap.json) cũng được giữ
+req(APP, '/api/nhap', {"ds": [{"id": "nS0", "kenh": "laptop", "t": t}], "cur": "nS0"})   # bỏ nháp còn lại của test khác trước
 n3 = len(bo())
 S1 = "nS1x%d" % (t % 99999)
 req(APP, '/api/nhap', {"ds": [{"id": S1, "kenh": "laptop", "chude": "Nháp máy shop", "t": t}], "cur": S1})
 req(APP, '/api/nhap', {"ds": [{"id": "nS2", "kenh": "laptop", "t": t + 1}], "cur": "nS2"})
 moi = bo()[n3:]
 check('máy shop: nháp bị đè cũng được cất (không gắn máy)', len(moi) == 1 and moi[0]['id'] == S1 and not moi[0].get('may') and moi[0].get('mat'), moi)
+# 6) bấm Chạy 1 nháp: nháp thành bài, trang bỏ khỏi danh sách -> không cất vào Lịch sử brief (đã có dòng bài)
+n4 = len(bo())
+BR = "Bìa: NHÁP THÀNH BÀI %d\nSlide 2: x" % (t % 99999)
+req(APP, '/api/nhap', {"ds": [{"id": "nR1", "kenh": "laptop", "brief": BR, "t": t + 10}], "cur": "nR1"})
+r = req(APP, '/api/run', {"kenh": "laptop", "brief": BR})[1]
+req(APP, '/api/nhap', {"ds": [{"id": "nR2", "kenh": "laptop", "t": t + 11}], "cur": "nR2"})
+check('bấm Chạy nháp: không cất "nháp bị mất" (bài đã có ở Lịch sử brief)', r.get('id') and len(bo()) == n4, (r, bo()[n4:]))
+for _ in range(60):     # chờ bài thử xong cho test sau
+    if req(APP, '/api/job/' + r['id'])[1]['job']['status'] != 'dang-chay':
+        break
+    time.sleep(1)
 print('KẾT QUẢ: %d đạt, %d lỗi' % tuple(ok))
