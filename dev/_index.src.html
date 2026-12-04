@@ -1616,8 +1616,10 @@ async function pollBrief(f){
     const dg = lay('DANH_GIA'), vs = lay('VI_SAO'), kc = lay('KHAC_BAI_CU'), rr = lay('RUI_RO') || lay('CAN_NHAC');
     const li = ls0.filter(x => /^LOI_ICH\s*:/i.test(x)).map(x => x.replace(/^LOI_ICH\s*:\s*/i, '')).filter(Boolean);
     const coRr = rr && !/^không có\.?$/i.test(rr);
+    // fen 4/12 agent tổng chống trùng: dòng SOAT_TRUNG (slide đã đổi vì trùng bài nào / trùng còn giữ vì fen chọn); khác dòng TRUNG cũ (không viết vì trùng)
+    const trg = lay('SOAT_TRUNG'), coTrg = trg && !/^không\.?$/i.test(trg);
     const dgCls = /^nên làm/i.test(dg) ? 'ok' : /^nên bỏ/i.test(dg) ? 'bad' : 'warn';
-    const loiIch = dg || vs || kc || li.length || coRr ? `<ul class="vbli">${dg ? `<li class="dg ${dgCls}">${sach(dg)}</li>` : ''}${vs ? `<li>Vì sao: ${sach(vs)}</li>` : ''}${kc ? `<li>Khác bài cũ: ${sach(kc)}</li>` : ''}${li.map(x => `<li>${sach(x)}</li>`).join('')}${coRr ? `<li class="cn">Rủi ro: ${sach(rr)}</li>` : ''}</ul>` : '';
+    const loiIch = dg || vs || kc || li.length || coRr || coTrg ? `<ul class="vbli">${dg ? `<li class="dg ${dgCls}">${sach(dg)}</li>` : ''}${vs ? `<li>Vì sao: ${sach(vs)}</li>` : ''}${kc ? `<li>Khác bài cũ: ${sach(kc)}</li>` : ''}${li.map(x => `<li>${sach(x)}</li>`).join('')}${coRr ? `<li class="cn">Rủi ro: ${sach(rr)}</li>` : ''}${coTrg ? `<li class="cn">Trùng: ${sach(trg)}</li>` : ''}</ul>` : '';
     f.briefNote = `<span class="okc">✓ ${hieu ? esc(hieu.replace(/[*_`]/g, '')) + '. ' : ''}Brief ở ô dưới, fen đọc và sửa rồi bấm Chạy.</span>`
       + (cu && cu !== d.brief_viet.trim() ? ' <a href="#" data-laylai>Lấy lại brief cũ</a>' : '') + loiIch;
     toast(hien() ? 'Claude đã viết brief' : 'Claude đã viết brief cho nháp "' + tenNhap(f).slice(0, 40) + '"');

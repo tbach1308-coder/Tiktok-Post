@@ -1,4 +1,6 @@
-# fen 13/11 15h36 "bài máy nào tính trùng trên máy đó thôi, không tính tổng hết bài các máy": dò trùng chủ đề + luật 1 bài/ngày theo từng máy
+# fen 13/11 15h36 "bài máy nào tính trùng trên máy đó thôi": dò trùng chủ đề + luật 1 bài/ngày theo từng máy.
+# fen 4/12 14h24 đổi phần dò trùng nội dung: "Mọi máy, cùng kênh" (sổ bài chung so-bai-<kênh>.md + agent tổng quan-ly-bai);
+# luật 1 bài/ngày (hẹn đăng) vẫn theo từng máy.
 import json, os, time, urllib.request
 A='http://127.0.0.1:8790'; K='http://127.0.0.1:8791'; J='/home/claude/bug3/tgl/jobs'
 ok=[0,0]
@@ -31,13 +33,14 @@ H1=vao('Mac Trùng Một'); H2=vao('Mac Trùng Hai')
 b1=req(K,'/api/run',{"kenh":"ipad","brief":"Bìa: BÀI RIÊNG MÁY MỘT\nSlide 2: x","theme_ps":"phang-xanh-dem"},H1)['id']; cho_xong(b1)
 bs=req(A,'/api/run',{"kenh":"ipad","brief":"Bìa: BÀI RIÊNG MÁY SHOP\nSlide 2: x"})['id']; cho_xong(bs)
 v1=req(K,'/api/viet-brief',{"kenh":"ipad","chu_de":"iPad cho sinh viên"},H1)['id']; p1=cho_prompt(v1)
-check('máy 1 viết brief: chỉ dò trùng bài máy 1', 'chỉ tính trùng với bài MÁY NÀY' in p1 and 'RIÊNG MÁY MỘT' in p1.upper() and 'RIÊNG MÁY SHOP' not in p1.upper() and 'danh-sach-content-22-10.md' not in p1, p1[p1.find('Dò trùng'):][:600])
+sb=open('/home/claude/bug3/tgl/_bo-dung-design/noi-dung/so-bai-ipad.md',encoding='utf-8').read().upper()
+check('máy 1 viết brief: dò trùng trên sổ chung mọi máy (fen 4/12)', 'so-bai-ipad.md' in p1 and 'MỌI MÁY' in p1 and 'MÁY NÀY' not in p1 and 'RIÊNG MÁY MỘT' in sb and 'RIÊNG MÁY SHOP' in sb, p1[p1.find('Dò trùng'):][:600])
 v2=req(K,'/api/viet-brief',{"kenh":"ipad","chu_de":"iPad cho sinh viên"},H2)['id']; p2=cho_prompt(v2)
-check('máy 2 (chưa có bài) viết brief: không dò trùng bài máy khác', 'chưa làm bài nào' in p2 and 'RIÊNG MÁY MỘT' not in p2.upper(), p2[p2.find('Dò trùng'):][:400])
+check('máy 2 (chưa có bài) viết brief: vẫn dò trên sổ chung (có bài máy 1, máy shop)', 'so-bai-ipad.md' in p2 and 'chưa làm bài nào' not in p2, p2[p2.find('Dò trùng'):][:400])
 vs=req(A,'/api/viet-brief',{"kenh":"ipad","chu_de":"iPad cho sinh viên"})['id']; ps=cho_prompt(vs)
-check('máy shop viết brief: dò như cũ + bỏ thư mục bài máy dùng chung', 'danh-sach-content-22-10.md' in ps and 'Không tính trùng với bài của máy dùng chung' in ps, ps[ps.find('Dò trùng'):][:700])
+check('máy shop viết brief: sổ chung + danh sách content cũ, không bỏ bài máy dùng chung', 'so-bai-ipad.md' in ps and 'danh-sach-content-22-10.md' in ps and 'Không tính trùng với bài của máy dùng chung' not in ps, ps[ps.find('Dò trùng'):][:700])
 c1=req(K,'/api/chat-brief',{"kenh":"ipad","tin":"viết brief chủ đề iPad cho sinh viên"},H1)['id']; pc=cho_prompt(c1)
-check('chat brief máy 1: phạm vi dò trùng chỉ máy 1', 'Phạm vi dò trùng' in pc and 'chỉ tính trùng với bài MÁY NÀY' in pc, pc[-800:])
+check('chat brief máy 1: phạm vi dò trùng = sổ chung mọi máy', 'Phạm vi dò trùng' in pc and 'so-bai-ipad.md' in pc and 'MÁY NÀY' not in pc, pc[-800:])
 # luật 1 bài/ngày theo máy
 luc=time.time()+3*86400
 h1=req(A,'/api/job/%s/hen-dang' % b1,{"luc":luc})

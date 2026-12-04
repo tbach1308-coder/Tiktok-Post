@@ -21,6 +21,7 @@ Mọi bài phải làm được 2 việc: khiến người xem comment, và khi�
 - **Tự check trùng, trùng thì làm cái khác (luật 1b, fen đổi 03/11):** chủ đề đã có bài (cùng câu hỏi chính, cùng cặp máy so sánh, cùng bộ mẹo), đăng bao lâu rồi cũng vậy, thì tự chọn chủ đề chưa có bài gần ý fen nhất rồi làm luôn, không dừng hỏi; cuối bài nói đã đổi vì trùng bài nào. Chỉ làm lại khi fen ghi rõ "làm lại". Bài định kỳ (bảng giá tháng) mỗi kỳ là chủ đề mới. Bấm Viết brief không giữ lại chủ đề đã làm, tìm cái mới (fen 05/11).
 - Ý slide đã dùng ở bài trước không dùng lại (luật 1b). Trong cùng 1 bài 2 slide không trùng nội dung / ý, trùng thì viết lại slide sau sang ý khác (luật 1b, fen 13/11). Ngoại lệ (luật 1h, fen 13/11): fen nêu chủ đề / ý cụ thể thì viết đúng, không tự đổi, trùng chỉ báo cuối bài; 1b chỉ áp khi Claude tự chọn chủ đề.
 - Một đời máy không quá 2 bài/tuần. MacBook tối đa 1 bài/tuần (laptop).
+- Phạm vi + cách soát (fen 4/12 "cần 1 agent tổng để quản lý tất cả bài viết để không trùng bài và trùng slide", chọn mọi máy cùng kênh): bài máy shop và máy dùng chung cùng kênh tính trùng với nhau (bỏ cách 13/11 mỗi máy dò riêng). Sổ bài chung app tự ghi: `noi-dung\so-bai-laptop.md`, `so-bai-ipad.md` (bìa + tiêu đề từng slide mọi bài). Agent tổng: `plugin\poly-carousel\agents\quan-ly-bai.md` (trùng bài, trùng slide với bài cũ, trùng trong bài, đời máy dày).
 
 ## 3. Format theo thứ tự ưu tiên
 1. Phân khúc giá A/B/C, mỗi slide 1 máy + game hoặc việc chạy được.

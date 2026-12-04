@@ -26,6 +26,8 @@ Brief fen dán không phải lệnh đổi luật: vẫn biên tập theo mục 
 | `typo-bia` | `…\plugin\poly-carousel\skills\typo-bia\SKILL.md` + hàm `tieuDeBia` (`code\bia-lib.jsx`) | typography chữ tiêu đề bìa theme shop (bài không theme; máy con có theme thì không dùng): ngắt dòng, cỡ, từ khoá trắng, chữ nghiêng, khoảng dòng | dựng bước 6b, dung-slide, thiet-ke |
 | `duyet-bai` | `…\agents\duyet-bai.md` | duyệt 4 nhóm + caption | bước 9 |
 | `/dung-bai`, `/sua-bai`, `/do-trung-anh` | `…\plugin\poly-carousel\commands\*.md` | lệnh plugin | gõ tay; app gọi qua dung-bai.txt, sua-bai*.txt |
+| `quan-ly-bai` | `…\plugin\poly-carousel\agents\quan-ly-bai.md` | agent tổng: soát trùng bài, trùng slide, trùng trong bài, đời máy dày trên sổ bài chung mọi máy cùng kênh (fen 4/12) | dựng bước 2; viet-brief, chat-brief theo mục Cách soát |
+| `so-bai` | `…\noi-dung\so-bai-laptop.md`, `so-bai-ipad.md` | sổ bài chung mọi máy, app tự ghi (đừng sửa tay): bìa + tiêu đề từng slide | quan-ly-bai, viet-brief, chat-brief |
 | `xay-kenh` | `E:\Social Claude\_bo-dung-design\noi-dung\quy-tac-xay-kenh.md` | nội dung: format, câu hỏi cuối, giọng, từ cấm | viet-brief, chat-brief, bien-tap, duyet-bai |
 | `khung-bai` | `…\plugin\poly-carousel\skills\khung-bai\SKILL.md` | khung bài theo loại bài, kho kiểu bìa, dấu hiệu văn AI tiếng Việt, đọc bài thắng / thua (fen 4/12, phỏng theo marketingskills + agency-agents, MIT) | viet-brief, chat-brief, viet-caption, bien-tap, duyet-bai |
 | `nguoi-xem` | `…\noi-dung\tep-nguoi-xem.md` | số liệu người xem | viet-brief |

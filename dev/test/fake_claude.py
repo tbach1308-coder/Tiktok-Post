@@ -132,6 +132,11 @@ if 'Viết BRIEF TỪNG SLIDE' in prompt:   # nút "Viết brief" của app
         out({"type": "result", "subtype": "success", "is_error": False, "result": "TRUNG: Mua laptop cũ: 4 thứ phải kiểm tra (19/10)\nGOI_Y: Máy chậm như rùa? Thủ phạm thường là ổ cứng\nGOI_Y: Cắm sạc cả ngày có chai pin?\nGOI_Y: Theo nghề: laptop cho kế toán", "session_id": sid, "duration_ms": 2000, "num_turns": 4, "total_cost_usd": 0.1})
         sys.exit(0)
     cd = prompt.split('Chủ đề fen gõ (ô Chủ đề):')[1].split('\n')[0] if 'Chủ đề fen gõ (ô Chủ đề):' in prompt else ''
+    if 'SOATTRUNG' in cd:      # fen 4/12 agent tổng chống trùng (sobai.py): brief có dòng SOAT_TRUNG
+        open(f, 'w', encoding='utf-8').write("SẠC LAPTOP ĐÚNG CÁCH\nPin bền thêm 1 năm\n\nSlide 2 – GIỚI HẠN SẠC 80%\nMyASUS > Battery Health Charging > Balanced.\n👉 Cắm sạc cả ngày được không?\n\nSlide 7 – Cuối (chỉ chữ)\nFollow Poly để giữ pin bền")
+        open(os.path.join(HERE, 'prompt-soattrung.txt'), 'w', encoding='utf-8').write(prompt)
+        out({"type": "result", "subtype": "success", "is_error": False, "result": "Chủ đề: Sạc laptop đúng cách · mẹo · khung D Mẹo có tên\nDANH_GIA: Cân nhắc · mẹo đang yếu trên kênh Laptop\nVI_SAO: mẹo chung 41–45 view\nKHAC_BAI_CU: chưa có bài nào về sạc\nRUI_RO: không có\nSOAT_TRUNG: Slide 3 đổi vì trùng Tips người mới (28/11)", "session_id": sid, "duration_ms": 2000, "num_turns": 3, "total_cost_usd": 0.05})
+        sys.exit(0)
     if 'mẹo' in cd:
         open(f, 'w', encoding='utf-8').write("GIỮ PIN iPAD BỀN\nMùa thi xài cả ngày\n\nSlide 2 – TẮT LÀM MỚI NỀN\nCài đặt > Cài đặt chung > Làm mới ứng dụng nền.\n👉 Màn hình thì sao?\n\nSlide 7 – Cuối (chỉ chữ)\nBạn xài iPad mấy tiếng mỗi ngày?\nFollow: mẹo iPad mỗi ngày\n")
         out({"type": "result", "subtype": "success", "is_error": False, "result": "Chủ đề: Giữ pin iPad bền mùa thi · mẹo · hot vì mùa thi\nDANH_GIA: Cân nhắc · mẹo đang thua trên kênh iPad\nVI_SAO: mẹo tháng 10 thua, so sánh thắng (A16 hay Air 5 12,2K)\nKHAC_BAI_CU: chưa có bài nào về pin iPad\nRUI_RO: mùa thi qua là hết hot", "session_id": sid, "duration_ms": 2000, "num_turns": 6, "total_cost_usd": 0.3})

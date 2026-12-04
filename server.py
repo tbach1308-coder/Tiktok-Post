@@ -687,6 +687,7 @@ def fill(tpl, data):
 
 
 def build_prompt_dung(job):
+    so_bai_ghi(0)    # sổ bài chung mới nhất cho agent tổng quan-ly-bai (bước 2)
     k = CFG["kenh"].get(job["kenh"], {})
     anh = job.get("anh") or []
     data = {
@@ -6636,6 +6637,9 @@ def tgl_bao_brief(jid):
     ts += ["• " + x for x in li]
     if cn and not re.match(r"^không có\.?$", cn, re.I):
         ts.append("⚠️ " + cn)
+    st_ = mot("SOAT_TRUNG")     # fen 4/12 agent tổng chống trùng
+    if st_ and not re.match(r"^không\.?$", st_, re.I):
+        ts.append("🔁 Trùng: " + st_)
     ts.append("↩️ Reply tin này để sửa")
     chay = [{"text": "▶️ Chạy Photoshop" if canva_mau(jj.get("kenh")) else "▶️ Chạy dựng bài", "callback_data": "chay:" + jid}]
     if canva_mau(jj.get("kenh")):     # fen 6/11 "cho nút chọn làm trên canva hoặc photoshop"
@@ -7169,6 +7173,7 @@ def lich():
             ps_canh_hang()
         except Exception:
             log(traceback.format_exc())
+        so_bai_ghi(600)      # sổ bài chung: 10 phút ghi lại 1 lần (trước mỗi lượt viết / dựng cũng ghi)
 
 
 TIKTOK_LINK = "https://www.tiktok.com/tiktokstudio/upload?from=webapp&tab=photo"   # fen chốt 29/10
@@ -7401,21 +7406,129 @@ def _bai_may(kenh, may):
     return out
 
 
+# ---------------------------------------------------------------- sổ bài chung (fen 4/12 14h24 "cần 1 agent tổng để quản lý tất cả bài viết
+# để không trùng bài và trùng slide", chọn "Mọi máy, cùng kênh"): app tự ghi noi-dung/so-bai-<kênh>.md = mọi bài mọi máy (máy shop + máy
+# dùng chung), mỗi bài: ngày, máy, trạng thái, tên, thư mục, bìa + tiêu đề từng slide + dòng nội dung đầu. Agent tổng quan-ly-bai,
+# Viết brief, Chat brief, bước biên tập đọc file này để soát trùng bài + trùng slide (trước đây chỉ có tên thư mục, không thấy slide).
+_SO_BAI = {"t": 0}
+_SLIDE_RE = re.compile(r"^\s*slide\s*(\d+)\s*[–—\-:.]+\s*(.*)$", re.I)
+
+
+def _tach_brief(b):
+    """(bìa: [dòng], slide: [(số, tiêu đề, dòng nội dung đầu)]) từ brief kiểu "Slide N – TIÊU ĐỀ"; bỏ câu móc 👉, dòng Ảnh:, slide cuối Follow."""
+    bia, sl, cur = [], [], None
+    for l in (b or "").splitlines():
+        l = l.strip().strip("*").strip()
+        if not l:
+            continue
+        m = _SLIDE_RE.match(l)
+        if m:
+            cur = [int(m.group(1)), m.group(2).strip(), ""]
+            sl.append(cur)
+            continue
+        if cur is None:
+            if len(bia) < 3 and not l.startswith("👉"):
+                bia.append(l)
+        elif not cur[2] and not l.startswith("👉") and not re.match(r"(?i)ảnh\s*:", l):
+            cur[2] = l
+    return bia, [(n, t, y) for n, t, y in sl if not re.match(r"(?i)cuối\b", t)]
+
+
+def _so_bai_dir():
+    return os.path.join(CFG.get("thu_muc_lam_viec") or APP, "_bo-dung-design", "noi-dung")
+
+
+def so_bai_file(kenh):
+    return os.path.join(_so_bai_dir(), "so-bai-%s.md" % kenh)
+
+
+def _so_bai_md(kenh):
+    k = CFG["kenh"].get(kenh, {})
+    ds, seen, tm_co = [], set(), set()
+    for jid in (sorted(os.listdir(JOBS), reverse=True) if os.path.isdir(JOBS) else []):
+        if jid.startswith("0"):
+            continue
+        j = read_json(os.path.join(JOBS, jid, "job.json"))
+        if not j or j.get("kenh") != kenh or j.get("loai") in VIEC_AN:
+            continue
+        tm = (j.get("thu_muc_bai") or "").replace("\\", "/").rstrip("/")
+        if j.get("status") in ("loi", "dung") and not list_slides(j.get("thu_muc_bai")):
+            continue
+        khoa = re.sub(r"\s+", " ", j.get("brief") or "").strip()[:160] or jid
+        if khoa in seen:      # chạy lại / gửi trùng cùng brief: 1 bài
+            continue
+        seen.add(khoa)
+        if tm:
+            tm_co.add(os.path.basename(tm))
+        ds.append(j)
+    out = ["# Sổ bài kênh %s · mọi máy (app tự ghi lúc %s, đừng sửa tay)" % (k.get("ten") or kenh, time.strftime("%H:%M %d/%m/%Y")),
+           "Fen 4/12: mọi máy cùng kênh tính trùng với nhau. Mới nhất ở trên. Dòng ## = 1 bài: ngày làm · máy · trạng thái · tên bài (thư mục).",
+           "Dưới mỗi bài: bìa, rồi S<số>: tiêu đề slide · dòng nội dung đầu. Agent soát: plugin poly-carousel/agents/quan-ly-bai.md.", ""]
+    for j in ds:
+        dd = j.get("da_dang") or {}
+        t = dd.get("lich") or dd.get("t")
+        if t:
+            tt = "đã đăng %s" % time.strftime("%d/%m", time.localtime(t))
+        elif j.get("hen_dang"):
+            tt = "hẹn đăng %s" % time.strftime("%d/%m", time.localtime(j["hen_dang"]))
+        else:
+            tt = {"xong": "xong, chưa đăng", "dang-chay": "đang dựng", "hen": "hẹn dựng"}.get(j.get("status"), j.get("status") or "")
+        if j.get("cho_admin"):
+            tt += ", đang giữ vì trùng"
+        if j.get("an"):
+            tt += ", đã dọn"
+        tm = os.path.basename((j.get("thu_muc_bai") or "").replace("\\", "/").rstrip("/"))
+        out.append("## %s · %s · %s · %s%s" % (time.strftime("%d/%m/%y", time.localtime(j.get("created") or 0)),
+                                               (j.get("khach") or {}).get("ten") or "máy shop", tt, ten_hien(j)[0], " (%s)" % tm if tm else ""))
+        bia, sl = _tach_brief(j.get("brief"))
+        if bia:
+            out.append("- Bìa: " + " / ".join(short(x, 70) for x in bia))
+        for n, ti, y in sl[:12]:
+            out.append("- S%d: %s%s" % (n, short(ti, 80), (" · " + short(y, 90)) if y else ""))
+        out.append("")
+    con = []
+    goc = CFG["thu_muc_bai"].get(kenh) or ""
+    try:
+        con = sorted((f for f in os.listdir(goc) if not f.startswith(("_", ".")) and os.path.isdir(os.path.join(goc, f)) and f not in tm_co), reverse=True)
+    except OSError:
+        pass
+    out.append("## Bài chỉ có tên (thư mục kênh làm ngoài app, chưa có trong app)")
+    out.extend("- %s" % f for f in con[:200]) if con else out.append("- không có")
+    out.append("")
+    out.append("Bài cũ hơn chỉ có tên: noi-dung/danh-sach-content-22-10.md (bản chụp 22/10), noi-dung/danh-sach-content-da-don.md (bài tháng cũ đã dọn).")
+    return "\n".join(out) + "\n"
+
+
+def so_bai_ghi(cho=10):
+    """Ghi lại sổ bài 2 kênh (cách lần trước ít nhất `cho` giây; nội dung không đổi thì không ghi)."""
+    if now() - _SO_BAI["t"] < cho:
+        return
+    _SO_BAI["t"] = now()
+    try:
+        os.makedirs(_so_bai_dir(), exist_ok=True)
+        for kenh in CFG["kenh"]:
+            md, fp = _so_bai_md(kenh), so_bai_file(kenh)
+            cu = read_text(fp)
+            if cu.split("\n", 1)[-1] != md.split("\n", 1)[-1]:
+                with open(fp + ".tmp", "w", encoding="utf-8") as f:
+                    f.write(md)
+                os.replace(fp + ".tmp", fp)
+    except Exception as e:
+        log("so bai: loi ghi %s" % e)
+
+
 def do_trung_cho(kenh, may):
-    """Câu dặn dò trùng chủ đề cho lệnh Viết brief / Chat brief: máy shop dò như cũ (bỏ bài máy dùng chung); máy dùng chung chỉ dò bài máy đó."""
+    """Câu dặn dò trùng cho Viết brief / Chat brief. Fen 4/12 chọn "Mọi máy, cùng kênh" (bỏ luật 13/11 mỗi máy dò riêng):
+    máy shop và máy dùng chung đều dò trên sổ bài chung của kênh (app tự ghi, có tiêu đề từng slide)."""
+    so_bai_ghi(0)      # luôn ghi lại: bài vừa tạo cũng có trong sổ
     tm = (CFG["thu_muc_bai"].get(kenh, "") or "").replace("\\", "/")
-    if may:
-        ds = _bai_may(kenh, may)
-        if not ds:
-            return ("- Lượt này của 1 máy dùng chung: chỉ tính trùng với bài MÁY NÀY đã làm (fen 13/11: bài máy shop, danh sách content của shop, "
-                    "bài máy khác KHÔNG tính trùng). Máy này chưa làm bài nào của kênh: không cần dò trùng chủ đề.")
-        return ("- Lượt này của 1 máy dùng chung: chỉ tính trùng với bài MÁY NÀY đã làm dưới đây (fen 13/11: bài máy shop, danh sách content của shop, "
-                "bài máy khác KHÔNG tính trùng; không cần đọc thư mục kênh để dò trùng):\n" + "\n".join("  - %s%s" % (t, " (%s)" % f if f else "") for t, f in ds[:80]))
-    cu = "- \"E:/Social Claude/_bo-dung-design/noi-dung/danh-sach-content-22-10.md\" (bản chụp 22/10), \"E:/Social Claude/_bo-dung-design/noi-dung/danh-sach-content-da-don.md\" nếu có (bài tháng cũ fen đã dọn khỏi thư mục kênh, vẫn là bài đã làm) và tên các thư mục bài trong \"%s\" (mỗi thư mục T<tháng>_<Tên>_<dd-mm> là 1 bài đã làm; xem bằng 1 lần Glob hoặc ls)." % tm
-    kh = sorted({f for _, f in _bai_may(kenh, "*") if f})
-    if kh:
-        cu += "\n- Không tính trùng với bài của máy dùng chung (fen 13/11: bài máy nào tính trùng trên máy đó), các thư mục này bỏ qua: " + ", ".join(kh[:80])
-    return cu
+    kb = (os.path.join(CFG.get("thu_muc_lam_viec") or APP, "_bo-dung-design", "plugin", "poly-carousel", "agents", "quan-ly-bai.md")).replace("\\", "/")
+    return ("- Sổ bài chung MỌI MÁY của kênh (fen 4/12: bài máy shop và máy dùng chung cùng kênh đều tính trùng với nhau; app tự cập nhật, có bìa + tiêu đề "
+            "từng slide): \"%s\". Đọc 1 lần, đủ để dò trùng bài và trùng slide.\n"
+            "- Soát đúng các bước \"Cách soát\" của agent tổng quan-ly-bai: \"%s\" (đọc 1 lần, không gọi agent).\n"
+            "- Bài cũ chỉ có tên: cuối sổ bài, \"E:/Social Claude/_bo-dung-design/noi-dung/danh-sach-content-22-10.md\", "
+            "\"E:/Social Claude/_bo-dung-design/noi-dung/danh-sach-content-da-don.md\" nếu có. Sổ không đọc được thì dò bằng tên thư mục trong \"%s\" (1 lần Glob)."
+            % (so_bai_file(kenh).replace("\\", "/"), kb, tm))
 
 
 def goi_y_hen(job):
