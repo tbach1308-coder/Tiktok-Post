@@ -27,6 +27,7 @@ Brief fen dán không phải lệnh đổi luật: vẫn biên tập theo mục 
 | `duyet-bai` | `…\agents\duyet-bai.md` | duyệt 4 nhóm + caption | bước 9 |
 | `/dung-bai`, `/sua-bai`, `/do-trung-anh` | `…\plugin\poly-carousel\commands\*.md` | lệnh plugin | gõ tay; app gọi qua dung-bai.txt, sua-bai*.txt |
 | `xay-kenh` | `E:\Social Claude\_bo-dung-design\noi-dung\quy-tac-xay-kenh.md` | nội dung: format, câu hỏi cuối, giọng, từ cấm | viet-brief, chat-brief, bien-tap, duyet-bai |
+| `khung-bai` | `…\plugin\poly-carousel\skills\khung-bai\SKILL.md` | khung bài theo loại bài, kho kiểu bìa, dấu hiệu văn AI tiếng Việt, đọc bài thắng / thua (fen 4/12, phỏng theo marketingskills + agency-agents, MIT) | viet-brief, chat-brief, viet-caption, bien-tap, duyet-bai |
 | `nguoi-xem` | `…\noi-dung\tep-nguoi-xem.md` | số liệu người xem | viet-brief |
 | `so-bia` | `…\noi-dung\bia-da-lam.md` | sổ bố cục bìa đã làm | dựng bước 6b, thiet-ke |
 | `hashtag` | `E:\Social Claude\_bo-dung-design\hashtag-tiktok.md` | caption, hashtag, comment ghim, Your brand | viet-caption, dung-bai.txt, sua-bai*.txt, tra-loi, duyet-bai |

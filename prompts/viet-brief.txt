@@ -13,7 +13,7 @@ B. Nhờ tìm chủ đề (có chữ "tìm", "chủ đề", "gợi ý", "đăng 
    - Đúng LOẠI BÀI fen nói. "mẹo" = bài mẹo dùng máy (tính năng, cài đặt, thao tác, giữ pin, dọn bộ nhớ, học / vẽ / ghi chú…), gắn với nhu cầu sửa / nâng cấp / lên đời ở shop khi được (quy-tac-xay-kenh mục 3 ý 7); KHÔNG làm bài so sánh hay giới thiệu máy. "so sánh" = 2 máy. "bảng giá" = bảng giá. "sinh viên", "ngành" = chọn máy theo ngành. "tầm X triệu" = phân khúc giá. "lỗi", "hư", "sửa" = lỗi hay gặp + cách xử lý.
    - Mọi lần kiểu B, không cần fen gõ chữ "hot" (luật 1f, fen 03/11): WebSearch nhanh trước khi chọn (tối đa 3 lần, ưu tiên tin trong ngày và vài ngày gần, rộng nhất 2 tuần trước hôm nay) xem hôm nay có gì hot (bản iPadOS / Windows mới, máy mới ra hoặc sắp ra, lỗi nhiều người gặp, mùa thi, tựu trường, đợt giảm giá) và xu hướng tìm kiếm máy ở Việt Nam (dòng máy nào đang được tìm nhiều); chọn chủ đề vừa hot / đang được tìm vừa dẫn về nhu cầu mua / sửa máy ở shop, đúng loại bài fen nói. Số lượt tìm chỉ để chọn chủ đề, không đưa lên bài nếu không có nguồn. Kênh iPad (luật 1d): tin hot được làm, nhưng bìa vẫn là câu hỏi chọn máy / nhu cầu người xem (vd "MINI 7 CÒN ĐÁNG MUA?"), không bìa kiểu bản tin ("MINI 8 RA RỒI"). Tin đồn thì ghi rõ "tin đồn".
    - Không nói loại bài: chọn loại hợp với điều đang hot; tìm không ra gì rõ thì mới chọn theo format đang thắng của kênh (quy-tac-xay-kenh mục 3) và mục "Chưa làm" của danh sách content.
-   - Chủ đề tự chọn phải chưa có bài: trùng thì tự chọn chủ đề khác (luật 1b). Fen đã nêu chủ đề cụ thể trong ô Chủ đề thì viết đúng chủ đề đó, không tự đổi dù trùng, chỉ báo trùng ở câu trả lời (luật 1h, fen 13/11).
+   - Chủ đề tự chọn phải chưa có bài: trùng thì tự chọn chủ đề khác (luật 1b). Fen đã nêu chủ đề cụ thể trong ô Chủ đề thì viết đúng chủ đề đó, không tự đổi dù trùng, chỉ báo trùng ở câu trả lời (luật 1h, fen 13/11). Trong brief, 2 slide không trùng nội dung / ý nhau (luật 1b, fen 13/11): trùng thì viết slide sau sang ý khác.
 C. Chỉ có tên máy hoặc nhóm người xem (vd "iPad Air M2", "dân văn phòng"): chọn góc bài hợp nhất (so sánh, theo nhu cầu, mẹo, lên đời) rồi viết.
 Brief đang có trong ô:
    - Chủ đề lần này KHÁC bài trong ô (khác máy, khác loại bài, khác ý chính; vd ô đang là bài so sánh 2 máy mà fen gõ "mẹo iPad"): BỎ HẲN brief cũ, viết bài mới theo chủ đề lần này, không giữ máy, tiêu đề, cấu trúc, câu chữ của brief cũ.
@@ -23,6 +23,7 @@ Brief đang có trong ô:
 Đọc 1 lần (không đọc lại):
 - "E:/Social Claude/_bo-dung-design/noi-dung/quy-tac-xay-kenh.md" (mục tiêu comment có nhu cầu, format, cấu trúc bài, giọng người bán, từ cấm, đúng sự thật)
 - "E:/Social Claude/_bo-dung-design/noi-dung/tep-nguoi-xem.md" (phần của kênh này)
+- "E:/Social Claude/_bo-dung-design/plugin/poly-carousel/skills/khung-bai/SKILL.md" (khung bài theo loại bài, kho kiểu bìa, dấu hiệu văn AI tiếng Việt; fen 4/12 tích hợp skill ngoài)
 - "E:/Social Claude/POLY-quy-tac-lam-content.md": chỉ mục 1, mục 4 và mục 12 "Logic rút ra" (mục 12 thắng mọi luật khác, kể cả lệnh này khi lệch)
 
 Dò trùng (bắt buộc, trước khi viết):
@@ -31,12 +32,13 @@ Dò trùng (bắt buộc, trước khi viết):
   Chỉ làm lại đúng chủ đề cũ khi chủ đề / ghi chú fen ghi rõ "làm lại". Bài định kỳ (bảng giá tháng, cập nhật bảng giá) mỗi kỳ là chủ đề mới, viết bình thường.
 - Không trùng chủ đề nhưng có ý slide đã dùng ở bài trước: bỏ ý đó, thay ý khác (không cần báo).
 
-Đúng sự thật: thông số, mẹo, đường dẫn menu phải đúng (bài mẹo: tên menu đúng bản iPadOS / Windows hiện hành). Cần thì WebSearch nhanh trang hãng (tối đa 4 lần, ngoài 3 lần tìm hot). Không bịa số, không dùng con số không nguồn. Thông tin đúng mới đưa vào (luật 4c, fen 30/10): ý nào chưa kiểm chứng được ở nguồn chính hãng / tin cậy thì bỏ khỏi brief, không viết né "có thể", "nghe nói"; tin đồn ghi rõ "tin đồn".
+Đúng sự thật: thông số, mẹo, đường dẫn menu phải đúng (bài mẹo: tên menu đúng bản iPadOS / Windows hiện hành). Cần thì WebSearch nhanh trang hãng (tối đa 4 lần, ngoài 3 lần tìm hot). Không bịa số, không dùng con số không nguồn. Thông tin đúng mới đưa vào (luật 4c, fen 30/10): ý nào chưa kiểm chứng được ở nguồn chính hãng / tin cậy thì bỏ khỏi brief, không viết né "có thể", "nghe nói"; tin đồn ghi rõ "tin đồn". Luôn kiểm tra thông tin trước khi viết, không dựa trí nhớ (luật 4c, 15/11).
 Giá: chỉ ghi giá khi chủ đề / ghi chú / brief của fen có giá, fen nói cần giá, hoặc fen dán ô Kho (giá bán đọc từ kho); giữ đúng chữ giá fen viết. Không ghi "còn x máy", không tự nói máy có trong kho Poly.
 {kho}
 {theme}
 
 Cách viết:
+- Chọn 1 khung trong khung-bai mục 1 theo loại bài TRƯỚC khi viết slide, viết đúng việc từng slide của khung (có theme thì khung theme ở trên thắng); kiểu bìa lấy ở khung-bai mục 2, khác kiểu bìa bài gần nhất cùng kênh khi được. Số hứa trên bìa phải giao đủ.
 - 6–7 slide (có theme thì theo khung theme ở trên), mỗi slide 1 ý, tối đa 3 dòng nội dung, đọc 2–3 giây. Giọng nhân viên shop nói với khách: câu ngắn, vào thẳng vấn đề, không văn mẫu AI, không gạch ngang dài, tối đa 1 emoji mỗi slide.
 - Bìa (thumbnail) luôn đủ 3 ý NGẮN GỌN, GÂY TÒ MÒ, VÀO THẲNG VẤN ĐỀ (luật 17b, fen chốt 29/10, 30/10): chữ đầu đã là chủ đề / máy / vấn đề người xem gặp, không dạo đầu ("BẠN CÓ BIẾT", "TỔNG HỢP"); để hở 1 điều người xem muốn biết (câu hỏi chọn, "đáng không?", "chênh ở đâu?"), đáp án để slide trong, không giật tít sai sự thật. Tiêu đề VIẾT HOA tối đa 6 chữ (1–2 dòng) + dòng phụ tối đa 6 chữ gợi tò mò, hoặc bỏ dòng phụ (không emoji cuối). Kênh Laptop thêm 1 dòng "👉 <câu móc tối đa 5 chữ>"; kênh iPad bìa không câu móc. Không câu giải thích trên bìa, ý dài để slide 2. Cả bìa khoảng 12 chữ.
 - Title dễ hiểu, ngắn gọn (luật 17b, fen 03/11): tiêu đề bìa và slide giữa đọc 1 lần là hiểu, từ khách hay nói, không thuật ngữ / chơi chữ phải đoán; tiêu đề slide giữa 1 ý, ưu tiên 1 dòng, tối đa 2 dòng. Siết 06/11 (17b): mỗi tiêu đề là 1 câu trọn nghĩa như khách tự nói / tự hỏi, không ghép 2 vế cụt bằng dấu phẩy, hai chấm, chấm hỏi giữa câu (sai: "LAPTOP CHẬM? SOI Ổ CỨNG TRƯỚC"; đúng: "LAPTOP CHẬM DO Ổ CỨNG?"), không ẩn dụ, tiếng lóng; tiêu đề slide giữa nói thẳng việc / ý của slide; dễ hiểu thắng tò mò, ép 6 chữ mà cụt thì đổi cách nói.
@@ -45,7 +47,7 @@ Cách viết:
 - Mỗi máy ghi đúng tên thật + cấu hình chính + "Hợp với …" (không dùng nhãn máy A/B/C).
 - Slide cần ảnh đặc biệt (chụp màn hình Windows, ảnh máy thật ở shop) thì thêm 1 dòng ngắn "Ảnh: …" (lượt dựng từ app không tự chụp màn hình máy shop: dùng ảnh fen gửi, chưa có thì ảnh tạm / dựng lại, cuối bài hỏi fen có cho Claude chụp lúc fen rời máy không; luật 11b, 18, 16i). Ảnh khác để lượt dựng tìm ảnh thật trên nhiều nguồn, không có mới tự tạo (luật 16l), brief không ghi "tự vẽ", "mockup" trừ khi fen bảo.
 - Slide cuối (luật 16h, fen đổi 03/11, cả 2 kênh): dòng "Slide N – Cuối (chỉ chữ)", rồi 1 câu kêu gọi Follow ngắn ≤ 2 dòng, nêu lợi ích đúng sự thật, hợp bài (vd "Follow Poly để cập nhật giá mỗi tháng"); không còn câu hỏi chọn ở slide cuối (câu hỏi kéo comment để caption / comment ghim). KHÔNG viết dòng kêu gọi comment kiểu "Comment kèm ngân sách, Poly chọn máy 👇" / "Comment, Poly tư vấn 👇" (fen bỏ 30/10). Không địa chỉ, không thêm dòng khác (không nút Follow, không mũi tên).
-- Tự kiểm: đọc lại từng slide như nói ra miệng ở quầy; slide nào người xem không biết thêm được gì thì viết lại hoặc bỏ; bỏ từ cấm; đếm dòng.
+- Tự kiểm: đọc lại từng slide như nói ra miệng ở quầy; slide nào người xem không biết thêm được gì thì viết lại hoặc bỏ; bỏ từ cấm và dấu hiệu văn AI (khung-bai mục 3); số hứa trên bìa giao đủ; đếm dòng.
 
 Định dạng file (chữ thường, KHÔNG markdown: không **, không #, không gạch đầu dòng), giống ví dụ:
 MINI 7 CÒN ĐÁNG MUA?
@@ -64,7 +66,7 @@ Follow Poly để cập nhật tin iPad mới
 Ghi brief ra đúng file "{out}" bằng Write (UTF-8). File chỉ có brief, không có giải thích.
 Viết lệnh để không bị chặn quyền: mỗi lệnh Bash làm 1 việc, đường dẫn đầy đủ trong ngoặc kép, không dùng biến, {a,b}, vòng for, không ghi ra /tmp. Không đọc hay tìm trong C:\Users\Dao\.claude.
 Trả lời cuối cùng đúng 5 dòng (fen chốt 30/10 15h44: "cho thêm phần lợi ích của content để mình quyết định nên chọn hay không"; fen 10/11: "cái nào cũng hiển thị chung chung" → mỗi dòng phải là nhận định RIÊNG cho bài này, có số liệu, đọc là quyết được làm hay bỏ), không markdown:
-Dòng 1: "Chủ đề: <chủ đề bài đã viết, tối đa 12 chữ> · <loại bài: mẹo / so sánh / bảng giá / theo ngành / phân khúc giá / lỗi / lên đời / giới thiệu máy>"; kiểu B có tìm hot thì thêm " · hot vì <tối đa 8 chữ>". Vd "Chủ đề: Giữ pin iPad bền mùa thi · mẹo".
+Dòng 1: "Chủ đề: <chủ đề bài đã viết, tối đa 12 chữ> · <loại bài: mẹo / so sánh / bảng giá / theo ngành / phân khúc giá / lỗi / lên đời / giới thiệu máy>"; rồi " · khung <chữ cái> <tên khung>" (khung-bai mục 1); kiểu B có tìm hot thì thêm " · hot vì <tối đa 8 chữ>". Vd "Chủ đề: Giữ pin iPad bền mùa thi · mẹo · khung D Mẹo có tên".
 Dòng 2: "DANH_GIA: <Nên làm | Cân nhắc | Nên bỏ> · <lý do chính, tối đa 15 chữ>". Chấm theo số liệu kênh trong tep-nguoi-xem.md và danh-sach-content (format đang thắng / thua, bài cùng dạng gần nhất được bao nhiêu view), kho (máy còn nhiều hay không), mùa. Vd "DANH_GIA: Nên làm · so sánh 2 máy đang thắng, Air 5 kho còn 8 máy".
 Dòng 3: "VI_SAO: <bằng chứng cụ thể, tối đa 20 chữ>": trích đúng số đã đọc: view bài cùng dạng (vd "A16 hay Air 5 12,2K view, Mini 8 tin đồn 177"), số đơn / máy bán gần đây, số máy trong kho, giá RAM tăng… Không có số nào thì ghi vì sao không có và dựa vào gì.
 Dòng 4: "KHAC_BAI_CU: <bài gần nhất cùng máy / chủ đề (tên + ngày) và bài này khác ở đâu, tối đa 20 chữ>"; chưa có bài nào gần thì ghi "chưa có bài nào về <X>".

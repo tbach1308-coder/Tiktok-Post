@@ -54,6 +54,7 @@ Chỉ ghi câu hỏi ngắn, người xem tự trả lời ở comment. Không t
 
 ## 6. Cấu trúc 1 bài
 - 6–7 slide. Mỗi slide 1 ý, tối đa 3 dòng, đọc trong 2–3 giây.
+- Khung từng loại bài (danh sách đủ số, chọn 1 trong 2, dấu hiệu → nguyên nhân → xử lý, mẹo có tên, làm theo từng bước, nói thẳng) + kho kiểu bìa: skill `khung-bai` (`…\plugin\poly-carousel\skills\khung-bai\SKILL.md`, fen 4/12). Chọn khung trước khi viết slide; số hứa trên bìa giao đủ.
 - Bìa (thumbnail) luôn ngắn gọn, gây tò mò, vào thẳng vấn đề (17b, 30/10): chữ đầu là đúng chủ đề, để hở 1 điều cho slide trong trả lời; đọc 1 lần là hiểu, dùng chữ người xem hay nói ("mẹo", không "trick"; fen 03/11); tiêu đề tối đa 6 chữ (1–2 dòng), giật tít; dòng phụ tối đa 6 chữ gợi tò mò hoặc bỏ; không câu giải thích, ý dài để slide 2 (luật 17b file quy tắc, 29/10).
 - Title dễ hiểu, ngắn gọn (17b, fen 03/11): tiêu đề bìa và slide giữa đọc 1 lần là hiểu, từ khách hay nói, không thuật ngữ / chơi chữ phải đoán. Siết 06/11: 1 câu trọn nghĩa như khách nói, không ghép 2 vế cụt bằng dấu phẩy / hai chấm, không ẩn dụ, tiếng lóng; dễ hiểu thắng tò mò. Các ý này cho tiêu đề Claude tự viết; tiêu đề fen viết trong brief giữ đúng chữ, không tự ý đổi (17d, fen 06/11).
 - Slide giữa: câu móc ở đáy, khớp đúng slide kế tiếp. Bài so sánh có tỉ số cuối mỗi slide.
@@ -69,6 +70,7 @@ Chỉ ghi câu hỏi ngắn, người xem tự trả lời ở comment. Không t
 - Không viết đều tăm tắp, không liệt kê "nhanh, mạnh, bền" cho có.
 - Emoji: tối đa 1 emoji mỗi slide.
 - Không giải thích kiểu sách giáo khoa. Không chêm tiếng Anh khi đã có từ Việt quen.
+- Dấu hiệu văn AI khác (fen 4/12): "Không phải X, mà là Y", liệt kê phủ định "Không lag, không nóng…", câu hỏi tự trả lời "Kết quả? …", đuôi câu nối dài "…, giúp bạn …", mồi tương tác rỗng "Đồng ý không?"; đủ danh sách + cách sửa ở skill `khung-bai` mục 3.
 
 ## 9. Đúng sự thật
 - Thông tin đúng mới đưa vào bài (luật 4c, fen 30/10): ý nào chưa kiểm chứng được ở nguồn chính hãng / tin cậy thì bỏ, không viết né "có thể". 15/11: luôn kiểm tra thông tin mọi lượt có chữ mới (kể cả sửa nhỏ), không dựa trí nhớ.
