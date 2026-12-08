@@ -21,6 +21,11 @@ def out(o, d=0.12):
         o.setdefault("modelUsage", {"claude-opus-5-5": {"costUSD": round(o["total_cost_usd"] * 0.9, 4)}, "claude-haiku-5-5": {"costUSD": round(o["total_cost_usd"] * 0.1, 4)}})
     print(json.dumps(o, ensure_ascii=False), flush=True); time.sleep(d)
 out({"type": "system", "subtype": "init", "session_id": sid, "model": "claude-opus-5-5"})
+if os.path.exists(os.path.join(HERE, 'FAKE_THANH_TOAN')):   # gói Claude trễ thanh toán như máy shop 5–7/12 (403 oauth_org_not_allowed)
+    T = "Claude Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic API key instead"
+    out({"type": "assistant", "message": {"model": "<synthetic>", "content": [{"type": "text", "text": T}]}, "error": "oauth_org_not_allowed"})
+    out({"type": "result", "subtype": "success", "is_error": True, "result": T, "session_id": sid, "duration_ms": 0, "num_turns": 1, "total_cost_usd": 0, "api_error_status": 403})
+    sys.exit(1)
 if 'KHUNG CHAT CỦA BÀI' in prompt and prompt.split('KHUNG CHAT CỦA BÀI')[0].split('\n')[0].rstrip().endswith('?'):   # khung chat của bài (15/11): câu hỏi → chỉ trả lời
     out({"type": "assistant", "message": {"content": [{"type": "text", "text": "Đọc bài…"}]}})
     out({"type": "result", "subtype": "success", "is_error": False, "result": "Slide 3 đọc rõ rồi fen, chữ 64px trên nền tối.\nCHI_TRA_LOI", "session_id": sid, "duration_ms": 1500, "num_turns": 3, "total_cost_usd": 0.05})

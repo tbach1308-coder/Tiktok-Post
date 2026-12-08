@@ -1273,6 +1273,10 @@ def bao_mat_noi(loai, mat, ly_do="", nguon=""):
                "(tài khoản Claude của máy shop) > Customize > Connectors > Canva bấm Connect, xong mở app Poly Dựng Bài kiểm lại Canva."
                % (" (thấy khi: " + ("kiểm Canva" if ly_do == "kiểm" else ly_do) + ")" if ly_do else "")) if mat else \
               "✅ Canva trên máy shop nối lại rồi (mất nối từ %s)." % _gio_ngan(tu)
+    elif mat and "thanh toán" in (ly_do or ""):
+        msg = ("⚠️ Gói Claude của máy shop đang trễ thanh toán, Claude từ chối chạy: Dựng bài, Viết brief (máy shop lẫn máy dùng chung), "
+               "bài hẹn giờ và Remote Telegram tạm dừng. Fen gia hạn ở claude.ai > Settings > Billing (vừa trả thì chờ vài phút); "
+               "Claude chạy lại được app sẽ nhắn.")
     else:
         msg = ("⚠️ Claude Code trên máy shop %s. Dựng bài, bài hẹn giờ và Remote Telegram tạm không chạy được. Mở app Poly Dựng Bài "
                "trên máy shop, bấm Đăng nhập." % (ly_do or "không chạy được")) if mat else \
@@ -1551,8 +1555,10 @@ def parse_job(jid):
                 else:
                     job["status"] = last["ket_qua"] = "loi"
                     hm = han_muc_text(res[-1]["text"]) if res else None
-                    if _loi_dang_nhap((res[-1]["text"] if res else "") + "\n" +
-                                      read_text(os.path.join(job_dir(jid), "stderr-%d.txt" % last["n"]))[-800:]):
+                    chu_loi = (res[-1]["text"] if res else "") + "\n" + read_text(os.path.join(job_dir(jid), "stderr-%d.txt" % last["n"]))[-800:]
+                    if _loi_thanh_toan(chu_loi):
+                        bao_mat_noi("claude", True, "trễ thanh toán gói Claude", "luot")
+                    elif _loi_dang_nhap(chu_loi):
                         bao_mat_noi("claude", True, "bị đăng xuất hoặc hết phiên đăng nhập", "luot")
                     if hm:
                         han_muc_ghi(hm[0], hm[1], jid)
@@ -1731,9 +1737,24 @@ def nen_log_lich():
         time.sleep(86400)
 
 
+# fen 8/12 "máy con chưa viết bài dc": 5–7/12 gói Claude máy shop trễ thanh toán, Claude trả "Claude Code can't use your Claude
+# subscription, usually because a payment is past due … or use an Anthropic API key instead" (403 oauth_org_not_allowed); app đọc
+# chữ "API key" thành "chưa đăng nhập", không nhắn Telegram -> máy con tưởng phải đăng nhập lại.
+LOI_THANH_TOAN = ("Gói Claude của máy shop đang trễ thanh toán nên Claude không chạy (không phải chưa đăng nhập). Fen gia hạn ở "
+                  "claude.ai > Settings > Billing (vừa trả thì chờ vài phút), xong bấm chạy lại.")
+
+
+def _loi_thanh_toan(s):
+    low = (s or "").lower().replace("’", "'")
+    return ("payment is past due" in low or "can't use your claude subscription" in low or "oauth_org_not_allowed" in low
+            or "claude.ai/settings/billing" in low)
+
+
 def explain_err(err):
     e = err or ""
     low = e.lower()
+    if _loi_thanh_toan(e):
+        return LOI_THANH_TOAN
     if "not logged in" in low or "/login" in low or "api key" in low or "authenticat" in low or "401" in low:
         return "Claude Code trên máy chưa đăng nhập. Bấm Đăng nhập, chọn tài khoản Claude của fen 1 lần là xong."
     if "rate limit" in low or "usage limit" in low or "limit reached" in low:
@@ -4212,6 +4233,8 @@ def _canva_kiem_chay(cmd):
             elif o.get("type") == "result":
                 kq = str(o.get("result") or "")
                 ghi_dung("kiem-canva:" + str(o.get("session_id") or now()), now(), _so(o.get("total_cost_usd")), _dung_model(o), "kiem-canva")
+        if _loi_thanh_toan(kq + "\n" + (err or b"").decode("utf-8", "replace")[-600:]):   # fen 8/12
+            bao_mat_noi("claude", True, "trễ thanh toán gói Claude", "luot")
         if not kq and not ghi:
             ghi = short(explain_err((err or b"").decode("utf-8", "replace")[-600:]), 200)
     except Exception as e:
@@ -4303,6 +4326,8 @@ def _poly_kiem_chay(cmd):
             elif o.get("type") == "result":
                 kq = str(o.get("result") or "")
                 ghi_dung("kiem-poly:" + str(o.get("session_id") or now()), now(), _so(o.get("total_cost_usd")), _dung_model(o), "kiem-poly")
+        if _loi_thanh_toan(kq + "\n" + (err or b"").decode("utf-8", "replace")[-600:]):   # fen 8/12
+            bao_mat_noi("claude", True, "trễ thanh toán gói Claude", "luot")
         if not kq and not ghi:
             ghi = short(explain_err((err or b"").decode("utf-8", "replace")[-600:]), 200)
     except Exception as e:
