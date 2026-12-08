@@ -8639,6 +8639,18 @@ def chung_bai_cua(may, jid):
     return bool(j) and (j.get("khach") or {}).get("id") == may
 
 
+def chung_khong_xoa(jid):
+    """fen 8/12 17h43 "giới hạn thời gian xóa file bài viết là 1 tuần", chọn "Chỉ xoá được bài ≤ 1 tuần" + "Chỉ máy con":
+    máy dùng chung bấm 🗑 chỉ xoá được bài làm trong 7 ngày (bài cũ hơn giữ cho sổ bài chống trùng); máy shop xoá như cũ.
+    Bài hẹn dựng chưa chạy (chưa có bài) vẫn huỷ / xoá được. Trả lý do không xoá được, hoặc "" khi xoá được."""
+    j = load_job(jid) or {}
+    ngay = float(CFG.get("khach_xoa_ngay") or 7)
+    if j.get("status") == "hen" or not j.get("created") or now() - float(j["created"]) <= ngay * 86400:
+        return ""
+    return ("Bài làm quá %s ngày, máy dùng chung không xoá được (giữ lại cho sổ bài chống trùng). Cần xoá thì nhờ fen xoá trên máy shop."
+            % ("%g" % ngay))
+
+
 def chung_file_cua(may, pth):
     """/file trên cổng khách: chỉ file trong thư mục bài (jobs/<id>, thư mục slide) của bài máy đó làm."""
     f = os.path.normcase(os.path.realpath(pth or ""))
@@ -11553,6 +11565,12 @@ class HK(H):
         if mj and not chung_bai_cua(m["id"], mj.group(1)):
             self.send(404, {"err": "Không thấy bài (bài của máy khác)"})
             return False
+        if mj and self.command == "POST" and p == "/api/job/%s/xoa" % mj.group(1):
+            ly = chung_khong_xoa(mj.group(1))
+            if ly:
+                log("may %s xoa bai %s: chan (qua han xoa)" % (m.get("ten") or m["id"], mj.group(1)))
+                self.send(403, {"err": ly})
+                return False
         if p == "/file" and not chung_file_cua(m["id"], (parse_qs(urlparse(self.path).query).get("p") or [""])[0]):
             self.send(404, {"err": "Không thấy file"})
             return False

@@ -431,7 +431,8 @@ CÀI TIỆN ÍCH POLY TIKTOK (1 lần, cho nút Đăng TikTok)
   "TikTok sẽ đăng …"). Mỗi bài có ảnh bìa nhỏ + dòng trạng thái. Mở bài nào cột trái tự sang đúng tab của bài đó.
   Rê chuột vào 1 dòng là hiện nút 🗑 góc phải: bài thì xoá luôn cả thư mục slide trên máy vào Thùng rác (21/11; bài đã đăng
   thì ghi tên vào danh sách bài đã dọn cho khỏi làm trùng; thư mục bài khác còn dùng thì giữ; bài hẹn dựng thì huỷ luôn;
-  bài đang chạy phải Dừng trước), nháp thì cất vào Lịch sử brief. Tab Chờ đăng có thêm nút "✓ Đã đăng"
+  bài đang chạy phải Dừng trước), nháp thì cất vào Lịch sử brief. Máy dùng chung chỉ xoá được bài làm trong 1 tuần (8/12): bài cũ hơn
+  ẩn 🗑, ⋯ Xoá bài mờ (giữ cho sổ bài chống trùng), cần xoá thì fen xoá trên máy shop; bài hẹn dựng chưa chạy vẫn huỷ được. Tab Chờ đăng có thêm nút "✓ Đã đăng"
   (đăng tay / bằng điện thoại xong bấm là bài sang tab Đã đăng); tab Đã đăng có "↩ Chưa đăng" cho bài đánh dấu tay.
 - HẸN GIỜ ĐĂNG (iPad, tiện ích 0.10.0, fen chốt 29/10 17h50): 2 cách, đều là FEN TỰ BẤM Schedule.
   a) Trong app: mở bài > thẻ Đăng bài > "⏰ Hẹn giờ đăng", chọn giờ (sau ít nhất 20 phút, trong 10 ngày, phút tròn 5).
