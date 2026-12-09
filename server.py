@@ -7529,22 +7529,34 @@ def _so_bai_md(kenh):
     return "\n".join(out) + "\n"
 
 
+_SO_BAI_KHOA = threading.Lock()
+
+
 def so_bai_ghi(cho=10):
-    """Ghi lại sổ bài 2 kênh (cách lần trước ít nhất `cho` giây; nội dung không đổi thì không ghi)."""
-    if now() - _SO_BAI["t"] < cho:
-        return
-    _SO_BAI["t"] = now()
-    try:
-        os.makedirs(_so_bai_dir(), exist_ok=True)
-        for kenh in CFG["kenh"]:
-            md, fp = _so_bai_md(kenh), so_bai_file(kenh)
-            cu = read_text(fp)
-            if cu.split("\n", 1)[-1] != md.split("\n", 1)[-1]:
-                with open(fp + ".tmp", "w", encoding="utf-8") as f:
-                    f.write(md)
-                os.replace(fp + ".tmp", fp)
-    except Exception as e:
-        log("so bai: loi ghi %s" % e)
+    """Ghi lại sổ bài 2 kênh (cách lần trước ít nhất `cho` giây; nội dung không đổi thì không ghi).
+    9/12 14:23 2 brief bắt đầu cùng lúc -> 2 luồng cùng ghi 1 file .tmp, WinError 32: ghi lần lượt (khoá), file đang bị đọc thì thử lại."""
+    with _SO_BAI_KHOA:
+        if now() - _SO_BAI["t"] < cho:
+            return
+        _SO_BAI["t"] = now()
+        try:
+            os.makedirs(_so_bai_dir(), exist_ok=True)
+            for kenh in CFG["kenh"]:
+                md, fp = _so_bai_md(kenh), so_bai_file(kenh)
+                cu = read_text(fp)
+                if cu.split("\n", 1)[-1] != md.split("\n", 1)[-1]:
+                    with open(fp + ".tmp", "w", encoding="utf-8") as f:
+                        f.write(md)
+                    for i in range(6):
+                        try:
+                            os.replace(fp + ".tmp", fp)
+                            break
+                        except PermissionError:      # Windows: sổ đang được Claude đọc đúng lúc đó
+                            if i == 5:
+                                raise
+                            time.sleep(0.5)
+        except Exception as e:
+            log("so bai: loi ghi %s" % e)
 
 
 def do_trung_cho(kenh, may):

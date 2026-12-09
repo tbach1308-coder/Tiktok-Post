@@ -104,4 +104,15 @@ req(APP, '/api/viet-brief', {"kenh": "laptop", "chu_de": "SOATTRUNG lần 3 %d" 
 time.sleep(4)
 check('mỗi bài 1 dòng ## (không lặp)', so().count('ỔN ÁP LAPTOP %d' % k) == 1)
 check('sổ iPad cũng được ghi (kênh khác, không lẫn bài Laptop)', os.path.exists(ND + '/so-bai-ipad.md') and ('ỔN ÁP LAPTOP %d' % k) not in open(ND + '/so-bai-ipad.md', encoding='utf-8').read())
+# 5) fen 9/12: 2 brief bắt đầu cùng lúc (14:23 máy shop WinError 32 ở so-bai-laptop.md.tmp): ghi lần lượt, không lỗi
+import threading
+LG = G + '/app-log.txt'
+n0 = open(LG, encoding='utf-8', errors='replace').read().count('so bai: loi ghi')
+for vong in range(3):
+    ts = [threading.Thread(target=req, args=(APP, '/api/viet-brief', {"kenh": "laptop", "chu_de": "SOATTRUNG cùng lúc %d %d %d" % (k, vong, i)})) for i in range(3)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+time.sleep(3)
+check('nhiều brief bắt đầu cùng lúc: sổ bài không lỗi ghi', open(LG, encoding='utf-8', errors='replace').read().count('so bai: loi ghi') == n0)
+check('không còn file .tmp sót', not [f for f in os.listdir(ND) if f.endswith('.tmp')], os.listdir(ND))
 print('KẾT QUẢ: %d đạt, %d lỗi' % tuple(ok))
