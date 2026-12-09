@@ -1,6 +1,8 @@
 # fen 21/11 12h58–13h05: máy con gửi 1 bài 2 lần (2 bài giống hệt) -> (1) cùng máy gửi lại đúng bài trong 60 giây: không tạo bài mới;
 # (2) "phát hiện giữa các app có bài trùng nhau là báo liền": bài trùng tiêu đề / brief bài máy khác -> nhắn Telegram fen + ⚠️ Trùng;
 # (3) "có bài trùng là báo admin, chờ xử lý xong mới được chạy": bài trùng giữ lại (cho_admin), máy shop bấm Vẫn dựng mới chạy.
+#     -> fen 9/12 18h22 "bài trùng chỉ báo thôi chứ không cấm làm": bài trùng dựng như thường (trung_bao), chỉ nhắn + hiện ⚠️;
+#     bài cũ còn giữ từ trước (cho_admin) vẫn bấm Vẫn dựng / Huỷ được.
 # Chạy trên app thử vừa khởi động lại: cd /home/claude/bug3 && bash reset.sh && python3 baitrung.py
 import json, os, threading, time, urllib.request
 A = 'http://127.0.0.1:8790'; K = 'http://127.0.0.1:8791'; J = '/home/claude/bug3/tgl/jobs'; TGLOG = '/home/claude/bug3/tglfake.log'
@@ -53,7 +55,7 @@ for jid in os.listdir(J):
         b = json.load(open(os.path.join(J, jid, 'job.json'), encoding='utf-8')).get('brief') or ''
     except Exception:
         continue
-    if any(x in b for x in ('KẾ TOÁN 2026', 'SINH VIÊN MỸ THUẬT', 'Air M4 hay Air M3?', 'Air M3 hay Air M4?', 'CHUỘT KHÔNG DÂY', 'MINI 7 ĐỌC SÁCH')):
+    if any(x in b for x in ('KẾ TOÁN 2026', 'SINH VIÊN MỸ THUẬT', 'Air M4 hay Air M3?', 'Air M3 hay Air M4?', 'CHUỘT KHÔNG DÂY', 'MINI 7 ĐỌC SÁCH', 'iPAD GIỮ CŨ')):
         shutil.move(os.path.join(J, jid), os.path.join(CU, jid))
 r = req(A, '/api/chung', {"bat": True})
 for _ in range(30):
@@ -90,8 +92,9 @@ k3 = req(K, '/api/run', {"kenh": "ipad", "brief": "Bìa: iPAD VẼ CHO SINH VIÊ
                          "ghi_chu": "slide 3 thêm ảnh"}, H1)
 check('khác ghi chú: là bài khác (không chặn gửi lại)', k3.get('id') and k3['id'] != k1['id'], k3)
 j3 = req(A, '/api/job/' + k3['id'])
-check('bài cùng máy, cùng tiêu đề trong 24 giờ: giữ chờ fen (cùng máy)', j3['job'].get('cho_admin') and j3['job']['status'] == 'hen'
-      and any(x.get('cung_may') for x in j3.get('trung') or []), j3.get('trung'))
+check('bài cùng máy, cùng tiêu đề trong 24 giờ: chỉ báo, không giữ (cùng máy)', j3['job'].get('trung_bao') and not j3['job'].get('cho_admin')
+      and j3['job']['status'] != 'hen' and any(x.get('cung_may') for x in j3.get('trung') or []), (j3['job'].get('status'), j3.get('trung')))
+cho(k3['id'], xong)
 req(A, '/api/job/%s/xoa' % k3['id'], {})
 
 # 2) máy shop làm "Air M4 hay Air M3?", máy con làm "Air M3 hay Air M4?" (brief khác): trùng tiêu đề giữa 2 máy
@@ -100,10 +103,10 @@ cho(s1['id'], xong)
 t0 = time.time()
 k4 = req(K, '/api/run', {"kenh": "ipad", "brief": "Bìa: Air M3 hay Air M4? " + M + "\nSlide 2: màn hình giống nhau\nSlide 3: pin như nhau\nSlide 4: nên lấy con nào",
                          "theme_ps": TH}, H1)
-check('máy con tạo bài trùng: trả cho_admin (bị giữ)', k4.get('cho_admin') and not k4.get('xep_hang'), k4)
-time.sleep(20)
+check('máy con tạo bài trùng: chỉ báo (trung_bao), không giữ', k4.get('trung_bao') and not k4.get('cho_admin'), k4)
+j4 = cho(k4['id'], xong, 60)
+check('bài trùng vẫn tự dựng xong', j4.get('status') == 'xong' and not j4.get('cho_admin') and j4.get('trung_bao'), j4)
 j4 = req(A, '/api/job/' + k4['id'])
-check('bài trùng không tự dựng (qua 1 vòng lịch 15 giây)', j4['job']['status'] == 'hen' and j4['job'].get('cho_admin') and not (j4['job'].get('runs') or []), j4['job'].get('status'))
 tr = j4.get('trung') or []
 check('máy shop thấy chi tiết bài trùng: tiêu đề, máy shop, trùng tiêu đề', tr and tr[0].get('id') == s1['id'] and tr[0]['kieu'] == 'tiêu đề'
       and tr[0]['may'] == 'máy shop' and not tr[0]['cung_may'], tr)
@@ -112,31 +115,43 @@ check('máy con chỉ biết có trùng, không thấy bài máy khác', (jk.get
       and not any(('td' in x or 'id' in x or 'may' in x) for x in jk.get('trung') or []), jk.get('trung'))
 ls = req(A, '/api/jobs')['jobs']
 it = next((x for x in ls if x['id'] == k4['id']), {})
-check('danh sách: ⚠️ Trùng + đang giữ', it.get('trung') == 1 and it.get('cho_admin'), it)
+check('danh sách: ⚠️ Trùng, không giữ', it.get('trung') == 1 and not it.get('cho_admin'), it)
 msg = ''
 for _ in range(10):
     msg = tg_co('Có bài trùng giữa các máy', t0)
     if msg:
         break
     time.sleep(1)
-check('nhắn Telegram fen ngay: bài mới, máy, bài trùng, đang giữ', 'Air M3 hay Air M4? ' + M in msg and 'Mac Trùng' in msg and 'Air M4 hay Air M3? ' + M in msg
-      and 'máy shop' in msg and 'GIỮ' in msg, msg)
-e1 = req(K, '/api/job/%s/hen' % k4['id'], {"lam_ngay": True}, H1)
-check('máy con không bấm Chạy ngay được bài đang giữ', e1.get('_code') == 400 and 'chờ fen' in (e1.get('err') or ''), e1)
-e2 = req(K, '/api/job/%s/hen' % k4['id'], {"duyet_trung": True}, H1)
+check('nhắn Telegram fen ngay: bài mới, máy, bài trùng, chỉ báo', 'Air M3 hay Air M4? ' + M in msg and 'Mac Trùng' in msg and 'Air M4 hay Air M3? ' + M in msg
+      and 'máy shop' in msg and 'Chỉ báo' in msg and 'GIỮ' not in msg, msg)
+
+# 2b) bài còn giữ từ trước (cho_admin, như bài 9/12 18:19 trên máy shop): vẫn giữ, máy shop bấm Vẫn dựng mới chạy
+g = req(K, '/api/run', {"kenh": "ipad", "brief": "Bìa: iPAD GIỮ CŨ " + M + "\nSlide 2: thử", "theme_ps": TH, "hen_luc": time.time() + 3600}, H1)
+fj = os.path.join(J, g['id'], 'job.json')
+jj = json.load(open(fj, encoding='utf-8'))
+jj.update(cho_admin=time.time(), hen_luc=time.time())
+json.dump(jj, open(fj, 'w', encoding='utf-8'), ensure_ascii=False)
+time.sleep(20)
+jg = req(A, '/api/job/' + g['id'])['job']
+check('bài giữ cũ: không tự dựng (qua 1 vòng lịch 15 giây)', jg['status'] == 'hen' and jg.get('cho_admin') and not (jg.get('runs') or []), jg.get('status'))
+e1 = req(K, '/api/job/%s/hen' % g['id'], {"lam_ngay": True}, H1)
+check('máy con không bấm Chạy ngay được bài giữ cũ', e1.get('_code') == 400 and 'chờ fen' in (e1.get('err') or ''), e1)
+e2 = req(K, '/api/job/%s/hen' % g['id'], {"duyet_trung": True}, H1)
 check('máy con không tự duyệt được', e2.get('_code') == 400, e2)
 s2 = req(A, '/api/run', {"kenh": "laptop", "brief": "Bìa: CHUỘT KHÔNG DÂY NÀO BỀN " + M + "\nSlide 2: Logitech MX\nSlide 3: pin 70 ngày"})
-check('bài đang giữ không chặn hàng: bài khác máy shop chạy ngay', s2.get('id') and not s2.get('xep_hang') and not s2.get('cho_admin'), s2)
+check('bài giữ cũ không chặn hàng: bài khác máy shop chạy ngay', s2.get('id') and not s2.get('xep_hang') and not s2.get('cho_admin'), s2)
 cho(s2['id'], xong)
-d = req(A, '/api/job/%s/hen' % k4['id'], {"duyet_trung": True})
-check('máy shop bấm Vẫn dựng: hết giữ', d.get('ok') and not req(A, '/api/job/' + k4['id'])['job'].get('cho_admin'), d)
-j4 = cho(k4['id'], lambda j: j.get('status') != 'hen', 40)
-check('sau khi duyệt: bài tự vào hàng dựng', j4.get('status') in ('dang-chay', 'xong'), j4.get('status'))
+d = req(A, '/api/job/%s/hen' % g['id'], {"duyet_trung": True})
+check('máy shop bấm Vẫn dựng: hết giữ', d.get('ok') and not req(A, '/api/job/' + g['id'])['job'].get('cho_admin'), d)
+jg = cho(g['id'], lambda j: j.get('status') != 'hen', 40)
+check('sau khi duyệt: bài tự vào hàng dựng', jg.get('status') in ('dang-chay', 'xong'), jg.get('status'))
+cho(g['id'], xong)
 
 # 3) bài khác hẳn: không trùng, không giữ
 k5 = req(K, '/api/run', {"kenh": "ipad", "brief": "Bìa: iPAD MINI 7 ĐỌC SÁCH " + M + "\nSlide 2: màn 8.3 inch\nSlide 3: nhẹ 293g", "theme_ps": TH}, H1)
-check('bài không trùng: chạy như thường', k5.get('id') and not k5.get('cho_admin'), k5)
+check('bài không trùng: chạy như thường', k5.get('id') and not k5.get('cho_admin') and not k5.get('trung_bao'), k5)
 jt = req(A, '/api/job/' + k5['id'])
 check('bài không trùng: không có ⚠️', not jt.get('trung'), jt.get('trung'))
 cho(k5['id'], xong)
+json.dump({'s': s1['id'], 'k': k4['id'], 'tok': H1['X-Poly-Khach']}, open('/home/claude/bug3/trung-ids.json', 'w'))   # cho baitrungui.js
 print('KẾT QUẢ: %d đạt, %d lỗi' % tuple(ok))

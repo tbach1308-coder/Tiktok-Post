@@ -1698,6 +1698,7 @@ async function runNew(henLuc){
     const r = await api('/api/run', {kenh:f.kenh, ten_bai:f.ten, ngay_dang:(f.ngay || '').trim(), brief:f.brief, ghi_chu:f.note, anh:f.anh, model: f.model || (f.nhanh ? 'sonnet' : ''), dung_bang: f.dung === 'canva' ? 'canva' : '', theme_canva: f.dung === 'canva' ? (f.theme || '') : '', theme_ps: f.dung === 'canva' ? '' : (f.themePs || ''), hen_luc: henLuc || undefined});
     if (r.trung_gui) toast('Bài này vừa gửi rồi (cùng brief trong 1 phút): mở bài đang có, không tạo thêm bài trùng.');
     else if (r.cho_admin) toast(KHACH ? '⚠️ Bài này trùng bài đã có: đã báo fen, fen xử lý xong mới dựng.' : '⚠️ Bài này trùng bài đã có: đang giữ, bấm Vẫn dựng nếu muốn làm tiếp.', true);
+    else if (r.trung_bao) toast('⚠️ Bài này trùng bài đã có (' + (KHACH ? 'đã báo fen' : 'đã nhắn Telegram') + '), chỉ báo: vẫn ' + (henLuc ? 'hẹn dựng lúc ' + henTxt(henLuc) : r.xep_hang ? 'xếp hàng' + (r.thu ? ' thứ ' + r.thu : '') : 'dựng bình thường') + '.', true);   // fen 9/12 "bài trùng chỉ báo thôi chứ không cấm làm"
     else if (henLuc) toast('Đã hẹn dựng lúc ' + henTxt(henLuc));
     else if (r.xep_hang) toast('Đang có bài khác dựng: bài này xếp hàng' + (r.thu ? ' thứ ' + r.thu : '') + ', bài trước xong là tự chạy.');
     clearTimeout(f._t); clearTimeout(f._tc); S.nhap.ds = S.nhap.ds.filter(x => x !== f);   // nháp đã thành bài (xem lại ở Lịch sử brief)
@@ -1813,7 +1814,7 @@ function updateJob(){
   const tr = d.trung || [];     // fen 21/11 13h01 "phát hiện giữa các app có bài trùng nhau là báo liền" (máy con không thấy bài máy khác)
   if (tr.length) jb.push(`<div class="banner trung"><p><b>⚠️ Bài trùng.</b> ${tr.map(x => x.td
       ? `Trùng ${esc(x.kieu)} với <a href="#" data-motrung="${esc(x.id)}">«${esc(x.td)}»</a> (${x.cung_may ? (KHACH ? 'máy này' : 'cùng máy') : esc(x.may || 'máy khác')}${x.t ? ' · ' + esc(ago(x.t)) : ''}${x.da_dang ? ' · đã đăng' : ''})`
-      : `Trùng ${esc(x.kieu)} với 1 bài máy khác đã làm`).join('; ')}. ${KHACH ? 'Đã báo fen.' : 'Đã nhắn Telegram.'}${tr.some(x => x.cung_may && x.td) ? ' Bài gửi 2 lần thì huỷ 1 bài cho đỡ tốn lượt.' : ''}</p></div>`);
+      : `Trùng ${esc(x.kieu)} với 1 bài máy khác đã làm`).join('; ')}. ${KHACH ? 'Đã báo fen.' : 'Đã nhắn Telegram.'}${j.cho_admin ? '' : ' Chỉ báo, bài vẫn làm bình thường.'}${tr.some(x => x.cung_may && x.td) ? ' Bài gửi 2 lần thì huỷ 1 bài cho đỡ tốn lượt.' : ''}</p></div>`);
   if (j.status === 'hen' && j.cho_admin) {    // fen 21/11 13h05: bài trùng giữ lại, chờ fen (máy shop) xử lý xong mới chạy
     const henSau = j.hen_luc && j.hen_luc > nowS() + 60;
     jb.push(`<div class="banner trung"><p><b>⏸ Bài trùng: đang giữ, chưa dựng.</b> ${KHACH ? 'Đã báo fen. Fen xử lý trên máy shop xong thì bài tự chạy (hoặc fen huỷ). Muốn bỏ bài này thì bấm Huỷ.' : 'Xem bài trùng ở trên. Bấm <b>▶️ Vẫn dựng</b> thì bài ' + (henSau ? 'chạy đúng giờ hẹn ' + esc(henTxt(j.hen_luc)) : 'vào hàng dựng như thường') + ', hoặc Huỷ bài trùng.'}</p>

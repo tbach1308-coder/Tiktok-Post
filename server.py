@@ -2170,6 +2170,8 @@ def _dem_hang():
 #     máy khác", không thấy bài máy khác (mỗi máy chỉ thấy bài của mình). Luật dò trùng theo từng máy (13/11) giữ nguyên.
 # (3) fen 13h05 "có bài trùng là báo admin, chờ xử lý xong mới được chạy": bài trùng không dựng ngay, giữ (cho_admin) tới khi
 #     fen bấm Vẫn dựng / Huỷ trên máy shop (hen_job duyet_trung); máy con không bấm Chạy ngay được bài đang giữ.
+#     -> fen 9/12 18h22 "bài trùng chỉ báo thôi chứ không cấm làm": bỏ giữ; bài trùng dựng / xếp hàng như thường, chỉ đánh dấu
+#     trung_bao + nhắn Telegram + hiện ⚠️ Bài trùng. Bài cũ còn cho_admin (giữ từ trước) vẫn bấm Vẫn dựng / Huỷ được như cũ.
 GUI_GAN, GUI_GAN_KHOA, GUI_GAN_S = {}, threading.Lock(), 60
 TRUNG_BRIEF, TRUNG_CUNG_MAY_S = 0.8, 86400
 _TRUNG = {}          # jid -> danh sách bài trùng (đọc trung.json 1 lần)
@@ -2214,7 +2216,7 @@ def create_job(data):
         raise
     with GUI_GAN_KHOA:
         GUI_GAN[khoa] = [time.time(), job["id"]]
-    if job.get("cho_admin"):
+    if job.get("cho_admin") or job.get("trung_bao"):
         threading.Thread(target=bao_trung_may, args=(job["id"],), daemon=True).start()
     return job
 
@@ -2286,7 +2288,10 @@ def bao_trung_may(jid):
             dong.append("Trùng %s với: «%s» (%s · %s · %s)" % (x["kieu"], x["td"], "cùng máy" if x["cung_may"] else x["may"], _gio_ngan(x["t"] or 0),
                                                             "đã đăng" if x["da_dang"] else {"xong": "xong", "dang-chay": "đang dựng", "hen": "đang chờ",
                                                                                             "moi": "đang chờ"}.get(x["st"], x["st"] or "")))
-        dong.append("⏸ Bài mới đang GIỮ, chưa dựng: mở app Poly Dựng Bài trên máy shop, vào bài đó bấm ▶️ Vẫn dựng hoặc Huỷ bài.")
+        if job.get("cho_admin"):
+            dong.append("⏸ Bài mới đang GIỮ, chưa dựng: mở app Poly Dựng Bài trên máy shop, vào bài đó bấm ▶️ Vẫn dựng hoặc Huỷ bài.")
+        else:     # fen 9/12: chỉ báo, không cấm làm
+            dong.append("▶️ Chỉ báo, bài mới vẫn dựng bình thường. Không muốn làm thì vào bài đó trên app bấm ⏹ Dừng / 🗑 Xoá bài.")
         chats = [c for c in (CFG.get("tg_lenh_chat"), CFG.get("telegram_chat")) if c]
         if CFG.get("telegram_token") and chats:
             _bao_tg("\n".join(dong), chats=list(dict.fromkeys(chats)))
@@ -2345,13 +2350,12 @@ def _tao_job(data):
     with open(os.path.join(d, "brief.txt"), "w", encoding="utf-8") as f:
         f.write(brief)
     job["anh"] = save_images(d, data.get("anh") or [])
-    # fen 21/11 13h05 "có bài trùng là báo admin, chờ xử lý xong mới được chạy": trùng bài khác -> giữ bài (status hen + cho_admin),
-    # lịch không tự chạy; fen bấm "Vẫn dựng" (hoặc Huỷ) trên app máy shop. Máy con không tự bấm chạy được bài đang giữ.
+    # fen 9/12 18h22 "bài trùng chỉ báo thôi chứ không cấm làm" (trước: 21/11 giữ bài chờ admin): trùng bài khác -> chỉ báo, vẫn dựng
     tr = tim_trung_may(job)
     if tr:
         _TRUNG[jid] = tr
         write_json(os.path.join(d, "trung.json"), tr)
-        job["cho_admin"] = now()
+        job["trung_bao"] = now()
     hen = data.get("hen_luc")
     if hen:   # "Hẹn làm": chưa chạy, luồng lich() tự bắt đầu khi tới giờ (làm dần từng bài)
         try:
@@ -6563,12 +6567,13 @@ def tgl_chay(jid, tra, bo_nut, canva=False, fr=None):
     tgl_gan(jid, {"chay": job["id"]})
     ten, tk = ten_hien(job)[0], CFG["kenh"].get(job.get("kenh"), {}).get("ten", job.get("kenh"))
     rg = " · xong bot gửi riêng cho %s" % job["tg_nguoi"]["ten"] if job.get("tg_nguoi") else ""
+    tb = " · ⚠️ trùng bài đã có (chỉ báo)" if job.get("trung_bao") else ""
     if job.get("cho_admin"):
         tgl_gui("⏸ Bài trùng bài đã có, chưa dựng: %s (%s). Fen bấm ▶️ Vẫn dựng / Huỷ trên app máy shop." % (ten, tk))
     elif job.get("status") == "hen" and job.get("xep_hang"):
-        tgl_gui("⏳ Xếp hàng thứ %d: %s (%s)%s" % (job.get("thu") or 1, ten, tk, rg))
+        tgl_gui("⏳ Xếp hàng thứ %d: %s (%s)%s%s" % (job.get("thu") or 1, ten, tk, rg, tb))
     else:
-        tgl_gui("▶️ Đang dựng: %s (%s)%s" % (ten, tk, rg))
+        tgl_gui("▶️ Đang dựng: %s (%s)%s%s" % (ten, tk, rg, tb))
     log("tg lenh: chay bai %s tu brief %s" % (job["id"], jid))
     tgl_bang(ep=True)
 
@@ -7701,7 +7706,7 @@ def job_view(jid, since=0):
             ly_do = job["loi_chay"]
     return {
         "ly_do": ly_do,
-        "job": dict({k: job.get(k) for k in ("id", "kenh", "tieu_de", "ten_bai", "ngay_dang", "brief", "ghi_chu", "status", "created", "thu_muc_bai", "session_id", "khach", "anh", "sua", "model", "model_sua", "hen_luc", "sau_caption", "hen_bao", "nhac", "da_dang", "dang_loi", "hen_dang", "xep_hang", "dung_bang", "canva_loi", "theme_canva", "theme_ps", "cho_admin")},
+        "job": dict({k: job.get(k) for k in ("id", "kenh", "tieu_de", "ten_bai", "ngay_dang", "brief", "ghi_chu", "status", "created", "thu_muc_bai", "session_id", "khach", "anh", "sua", "model", "model_sua", "hen_luc", "sau_caption", "hen_bao", "nhac", "da_dang", "dang_loi", "hen_dang", "xep_hang", "dung_bang", "canva_loi", "theme_canva", "theme_ps", "cho_admin", "trung_bao")},
                     **dict(zip(("tieu_de", "ngay_dang"), ten_hien(job)))),
         "run": run and {"n": run["n"], "kind": run["kind"], "started": run["started"], "ended": run.get("ended")},
         "runs": len(job.get("runs", [])),
@@ -11412,7 +11417,8 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/run":
                 job = create_job(data)
                 return self.send(200, {"id": job["id"], "xep_hang": bool(job.get("xep_hang") and job.get("status") == "hen"), "thu": job.get("thu") or 0,
-                                       "trung_gui": bool(job.get("trung_gui")), "cho_admin": bool(job.get("cho_admin"))})
+                                       "trung_gui": bool(job.get("trung_gui")), "cho_admin": bool(job.get("cho_admin")),
+                                       "trung_bao": bool(job.get("trung_bao"))})
             if u.path == "/api/telegram":
                 return self.send(200, tg_cai(data))
             if u.path == "/api/tg-lenh":
@@ -11638,7 +11644,8 @@ class HK(H):
                 data["_khach"] = dict(self.khach)
                 job = create_job(data)
                 return self.send(200, {"id": job["id"], "xep_hang": bool(job.get("xep_hang") and job.get("status") == "hen"), "thu": job.get("thu") or 0,
-                                       "trung_gui": bool(job.get("trung_gui")), "cho_admin": bool(job.get("cho_admin"))})
+                                       "trung_gui": bool(job.get("trung_gui")), "cho_admin": bool(job.get("cho_admin")),
+                                       "trung_bao": bool(job.get("trung_bao"))})
         except ValueError as e:
             return self.send(400, {"err": str(e)})
         except Exception:
