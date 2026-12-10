@@ -1,6 +1,7 @@
 // Poly TikTok 0.13 (0.13.3 fen 24/11: báo đã vào trang + chẩn đoán khi không thấy bảng; 0.13.4 fen 10/12 "kho máy nhảy": đọc lúc
 // bảng chưa tải hết chỉ được mấy dòng đầu -> đợi bảng hết tải, kéo xuống cuối bảng cho trang tải thêm, ít nhất 8 giây mới đọc, gửi kèm số
-// máy trang ghi (nếu có) để app so) (fen 15/11 13h49 "https://app.polystorevn.com/kho-may đọc qua link này là dc mầ", chọn "Đọc link qua Chrome đã
+// máy trang ghi (nếu có) để app so; 0.13.5 fen 10/12 12h13 thử thật: bảng kho là bảng "cuộn ảo", chỉ vẽ ~10–20 dòng đang thấy, kéo xuống
+// cuối thì chỉ còn mấy dòng cuối -> cuộn từ đầu tới cuối từng đoạn, gom mọi dòng, dò cột # cho đủ số) (fen 15/11 13h49 "https://app.polystorevn.com/kho-may đọc qua link này là dc mầ", chọn "Đọc link qua Chrome đã
 // đăng nhập"): app bấm 🔄 Cập nhật kho mở link kho đã lưu trong Chrome này, kèm #poly_kho=<mã>&k=<kênh>. Không có dấu đó thì tiện ích
 // KHÔNG làm gì trên trang Polysto. CHỈ ĐỌC: đợi bảng máy hiện, chép cột tên / cấu hình / tình trạng / giá bán (bỏ giá vốn, giá nhập,
 // seri, mã, khách, nhân viên, ghi chú, ngày), bấm nút "trang sau" của bảng nếu có (tối đa 40 trang), gửi về app rồi app đóng tab.
@@ -59,19 +60,49 @@
     return [...document.querySelectorAll('[aria-busy=true],[class*=skeleton],[class*=Skeleton],[class*=spinner],[class*=Spinner],[class*=loading],[class*=Loading],[class*=animate-spin],[class*=animate-pulse]')]
       .some(x => x.offsetParent && x.getBoundingClientRect().height > 0);
   }
-  // 0.13.4: kéo xuống cuối bảng (bảng tải dần khi cuộn) / bấm "Xem thêm" (như nút trang sau). true = vừa kéo / bấm được, chờ trang tải thêm
-  function keoXuong(el) {
-    let keo = false;
-    const ds = [];
-    for (let x = el; x; x = x.parentElement) if (x.scrollHeight - x.clientHeight > 5) ds.push(x);
-    ds.push(document.scrollingElement || document.documentElement);
-    for (const x of ds) {
-      if (x.scrollHeight - x.clientHeight - x.scrollTop > 5) { x.scrollTop = x.scrollHeight; keo = true; }
+  // 0.13.5: khung cuộn của bảng (khung con có thanh cuộn, không có thì cả trang)
+  function khungCuon(el) {
+    for (let x = el; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
+      if (x.scrollHeight - x.clientHeight > 20 && /(auto|scroll|overlay)/.test(getComputedStyle(x).overflowY)) return x;
     }
-    const them = [...document.querySelectorAll('button, a')].find(b => /^(xem thêm|tải thêm|hiển thị thêm|load more|show more)\b/i.test(sach(b)) && sach(b).length < 30
+    return document.scrollingElement || document.documentElement;
+  }
+  function nutThem() {        // nút "Xem thêm" cuối bảng (như nút trang sau)
+    return [...document.querySelectorAll('button, a')].find(b => /^(xem thêm|tải thêm|hiển thị thêm|load more|show more)\b/i.test(sach(b)) && sach(b).length < 30
       && !b.disabled && b.offsetParent);
-    if (them) { them.click(); keo = true; }
-    return keo;
+  }
+  // 0.13.5: cuộn bảng từ đầu tới cuối từng nửa khung, sau mỗi lần cuộn gom các dòng đang vẽ (không trùng: dòng khác nhau ở seri / số #);
+  // tới cuối mà bảng còn tải thêm (cuộn vô hạn / Xem thêm) thì đợi tiếp. buoc = phần khung mỗi lần cuộn.
+  async function quet(el, gom, buoc, cho) {
+    const them = () => { const b = bang(); if (b) for (const r of b.rows) { const k = r.join('\u0001'); if (r.some(c => c) && !gom.has(k)) gom.set(k, r); } };
+    const k = khungCuon(el);
+    let n = 0, cuoi = 0;
+    k.scrollTop = 0; await ngu(cho + 200); them();
+    const can = k.scrollHeight - k.clientHeight > 20 ? 3 : 1;      // khung không cuộn được: xét cuối 1 lần là đủ
+    for (let i = 0; i < 400 && cuoi < can; i++) {
+      const top = k.scrollTop, cao = k.scrollHeight, truoc = gom.size;
+      k.scrollTop = top + Math.max(60, k.clientHeight * buoc);
+      await ngu(cho);
+      for (let w = 0; w < 20 && dangTai(); w++) await ngu(500);
+      them(); n++;
+      if (k.scrollTop > top + 1 || k.scrollHeight !== cao) { cuoi = 0; continue; }
+      const nt = nutThem();               // tới cuối khung
+      if (nt) { nt.click(); n++; }
+      await ngu(1200); them();
+      cuoi = gom.size === truoc && k.scrollHeight === cao && !nt ? cuoi + 1 : 0;
+    }
+    k.scrollTop = 0;
+    return n;
+  }
+  // 0.13.5: cột # (số thứ tự): thiếu số nào trong 1..lớn nhất = còn sót dòng
+  function soTT(hd, ds) {
+    const i = hd.findIndex(h => /^(#|stt|tt)$/i.test(String(h || '').trim()));
+    if (i < 0) return null;
+    const so = new Set(ds.map(r => parseInt(String(r[i] || '').trim(), 10)).filter(x => x > 0 && x < 100000));
+    const max = so.size ? Math.max(...so) : 0;
+    let hong = 0;
+    for (let x = 1; x <= max; x++) if (!so.has(x)) hong++;
+    return { i, max, hong };
   }
   // 0.13.4: số máy trang tự ghi (vd nút lọc "Tồn kho (21)", "21 máy", "Tổng: 21") -> app so với số dòng đọc được. Chỉ đọc số, không chép ô nào.
   function tongTrang() {
@@ -108,7 +139,7 @@
   }
   async function chay() {
     gui({ tt: 'vao', url: location.pathname });          // báo app: tiện ích đã vào trang kho
-    let truoc = '', yen = 0, trang = 1, hd = [], cot = null, hien = 0, cuon = 0, tong = [];
+    let truoc = '', yen = 0, trang = 1, hd = [], cot = null, hien = 0, cuon = 0, tong = [], stt = null;
     const da = new Set(), rows = [], bd = Date.now();
     for (let i = 0; i < 150; i++) {           // tối đa ~2,5 phút
       await ngu(1000);
@@ -123,14 +154,21 @@
       if (dau !== truoc) { truoc = dau; yen = 0; continue; }
       if (dangTai()) { yen = 0; continue; }   // 0.13.4 trang còn vòng xoay / khung xám: chưa đọc
       if (++yen < 3) continue;                // bảng đứng yên 3 giây
-      if (cuon < 30 && keoXuong(b.el)) { cuon++; yen = 0; continue; }   // 0.13.4 kéo xuống cuối: còn dòng tải thêm thì chờ tiếp
       if (trang === 1 && Date.now() - hien < 8000) continue;           // 0.13.4 trang 1: bảng hiện ít nhất 8 giây mới đọc
       if (trang === 1) tong = tongTrang();
       if (da.has(dau)) break;                 // trang này đọc rồi (bấm trang sau không đổi)
       da.add(dau);
       if (!cot) { hd = b.hd; cot = chonCot(hd); if (cot.ten < 0) break; }
+      // 0.13.5 cuộn hết bảng gom dòng; cột # còn sót số thì cuộn lại chậm hơn (1/4 khung, đợi lâu hơn)
+      const gom = new Map();
+      cuon += await quet(b.el, gom, 0.5, 600);
+      stt = soTT(hd, [...gom.values()]);
+      if (stt && stt.hong) { cuon += await quet(b.el, gom, 0.25, 1000); stt = soTT(hd, [...gom.values()]); }
+      let ds = [...gom.values()];
+      if (stt) ds.sort((x, y) => (parseInt(x[stt.i], 10) || 0) - (parseInt(y[stt.i], 10) || 0));
+      if (!ds.length) ds = b.rows;
       const gon = t => String(t || '').replace(/\s+/g, ' ').trim();
-      for (const r of b.rows) {
+      for (const r of ds) {
         const ten = boSeri(String(r[cot.ten] || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '');
         if (!ten) continue;
         const loai = re => cot.them.filter(i => re.test(hd[i] || '')).map(i => gon(r[i])).filter(Boolean).join(' · ');
@@ -141,7 +179,7 @@
       }
       const s = trang < 40 && nutSau();
       if (!s) break;
-      s.click(); trang++; yen = 0;
+      s.click(); trang++; yen = 0; truoc = '';
     }
     try { sessionStorage.removeItem(KEY); } catch (e) {}
     if (!cot || cot.ten < 0 || !rows.length) {
@@ -149,7 +187,9 @@
       return gui({ tt: 'khong-thay', cot: nhan.map(x => x.slice(0, 40)), ct: chanDoan() });
     }
     gui({ tt: 'ok', cot: hd.map(x => x.slice(0, 40)), chon: { ten: hd[cot.ten], gia: cot.gia >= 0 ? hd[cot.gia] : '', them: cot.them.map(i => hd[i]), tt: cot.tt >= 0 ? hd[cot.tt] : '' }, rows, trang,
-      tong, cuon, giay: Math.round((Date.now() - bd) / 1000), an: document.visibilityState });
+      // 0.13.5: số dòng gom được + cột # (lớn nhất / còn sót) gửi kèm trong tong để nhật ký app ghi (app chỉ dùng mục "tồn kho")
+      tong: tong.concat([{ kieu: 'dòng gom', so: rows.length }], stt ? [{ kieu: '# lớn nhất', so: stt.max }, { kieu: '# sót', so: stt.hong }] : []),
+      cuon, giay: Math.round((Date.now() - bd) / 1000), an: document.visibilityState });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
 })();

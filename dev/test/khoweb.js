@@ -58,7 +58,7 @@ const trangLogin = `<!doctype html><meta charset=utf-8><title>POLY Store</title>
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(mo);
   check('trang /kho-mo: thấy tiện ích → chuyển sang link kho kèm dấu #poly_kho (tiện ích xoá dấu khỏi thanh địa chỉ)', await p.waitForURL(/app\.polystorevn\.com\/kho-may/, { timeout: 8000 }).then(() => true).catch(() => false) && !/poly_kho/.test(p.url()), p.url());
-  await p.waitForFunction(() => window.__kho, null, { timeout: 30000 }).catch(() => {});
+  await p.waitForFunction(() => window.__kho, null, { timeout: 60000 }).catch(() => {});   // 0.13.5 cuộn hết bảng + ít nhất 8 giây: lâu hơn
   const msg = await p.evaluate(() => window.__kho), bam = await p.evaluate(() => window.__bam || 0);
   const d0 = (msg || {}).data || {};
   check('kho.js: đợi bảng hiện, bấm trang sau 1 lần, đọc 2 trang (6 dòng)', d0.tt === 'ok' && d0.trang === 2 && bam === 1 && (d0.rows || []).length === 6, { tt: d0.tt, trang: d0.trang, bam, n: (d0.rows || []).length });
