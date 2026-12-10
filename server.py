@@ -2894,7 +2894,8 @@ def goi_y_xong(jid):
         if k and k not in snap:
             snap[k] = 0 if dau else int(now())
     write_json(KHO_SNAP, snap)
-    write_json(GOI_Y_FILE, {"luc": now(), "jid": jid, "dang": False, "loi": "", "may": may, "ds": ds, "lan_dau": dau, "web": bool(cu.get("web_may"))})
+    write_json(GOI_Y_FILE, {"luc": now(), "jid": jid, "dang": False, "loi": "", "may": may, "ds": ds, "lan_dau": dau, "web": bool(cu.get("web_may")),
+                            "canh": cu.get("web_canh") or ""})
     if may:
         poly_ghi_tt("noi", "quét gợi ý kho")
     log("goi y kho: %d dong may, %d goi y" % (len(may), len(ds)))
@@ -2912,7 +2913,8 @@ APP_MO = time.time()     # lúc mở app: tự cập nhật kho buổi sáng ch�
 # fen 24/11 13h45 "kiểm tra app có lỗi gì ko" -> chọn "Sửa kho Polysto": đọc kho qua Chrome lúc được lúc không (23/11 khong-thay,
 # 24/11 sáng Chrome chưa gửi về sau 3 phút; bấm lại thì được). Lỗi tạm (hết giờ / không thấy bảng / bảng trống) tự thử lại tối đa
 # 2 lần (sau 1 phút, rồi 3 phút) rồi mới báo lỗi; tiện ích báo "đã vào trang kho" + chẩn đoán cấu trúc trang để nhật ký ghi rõ lý do.
-KHO_THU_LAI = tuple(int(x) for x in (os.environ.get("POLY_KHO_THU") or "60,180").split(","))   # máy thử đặt ngắn
+# fen 10/12 11h00 "sao kho máy nhảy update quài" -> chọn "Chỉ mở lại trang bị lỗi, tối đa 1 lần" (trước: 2 lần, mỗi lần mở lại cả 2 trang).
+KHO_THU_LAI = tuple(int(x) for x in (os.environ.get("POLY_KHO_THU") or "60").split(","))   # máy thử đặt ngắn
 KHO_HET = int(os.environ.get("POLY_KHO_HET") or 180)
 KHO_LAP = re.compile(r"dell|thinkpad|lenovo|legion|asus|rog|zenbook|vivobook|hp\b|elitebook|probook|omen|victus|msi|acer|predator|macbook|"
                      r"surface|lg gram|gram|razer|laptop|latitude|precision|xps|inspiron|vostro|zbook|yoga|ideapad", re.I)
@@ -2969,8 +2971,9 @@ def kho_web_gom(rows, k_mac):
     return out[:300]
 
 
-def kho_web_bat(lan=1):
-    """Bấm Cập nhật kho: mở link kho trong Chrome, chờ tiện ích gửi bảng về. lan > 1: app tự thử lại sau lỗi tạm."""
+def kho_web_bat(lan=1, tu=False):
+    """Bấm Cập nhật kho: mở link kho trong Chrome, chờ tiện ích gửi bảng về. lan > 1: app tự thử lại sau lỗi tạm.
+    tu: đợt tự cập nhật buổi sáng (đọc thiếu thì giữ kho cũ)."""
     lk = kho_link_ds()
     ds = []
     if lk["laptop"] and lk["ipad"] and lk["laptop"] != lk["ipad"]:
@@ -2980,7 +2983,7 @@ def kho_web_bat(lan=1):
     if not ds:
         raise ValueError("Chưa lưu link kho: bấm 🔗 Link kho, dán link trang kho Polysto")
     KHO_WEB.clear()
-    KHO_WEB.update(tok=uuid.uuid4().hex[:16], ds=ds, i=0, rows=[], bat=now(), cot=[], lan=lan, vao=False)
+    KHO_WEB.update(tok=uuid.uuid4().hex[:16], ds=ds, i=0, rows=[], bat=now(), cot=[], lan=lan, vao=False, canh=[], tu=tu)
     try:
         _kho_web_mo()
     except Exception:
@@ -3109,9 +3112,30 @@ def kho_web_nhan(data):
     if tts:
         log("kho web: trang thai %s" % ", ".join("%s=%d" % kv for kv in tts.most_common(8)))
     k = KHO_WEB["ds"][KHO_WEB["i"]][0]
-    KHO_WEB["rows"] += kho_web_gom(rows, k)
-    KHO_WEB["cot"] = cot
     log("kho web: nhan %s %d dong (%s trang, cot: %s; chon: %s)" % (k, len(rows), data.get("trang") or 1, ", ".join(cot), json.dumps(data.get("chon") or {}, ensure_ascii=False)))
+    tong = [x for x in (data.get("tong") or []) if isinstance(x, dict)][:6]
+    log("kho web: %s doc trong %ss, keo xuong %s lan, trang %s, so may trang ghi: %s" % (
+        k, data.get("giay", "?"), data.get("cuon", "?"), data.get("an") or "?",
+        ", ".join("%s=%s" % (short(str(x.get("kieu")), 20), x.get("so")) for x in tong) or "khong thay"))
+    # fen 10/12 "kho máy nhảy": có hôm đọc lúc bảng chưa tải hết, chỉ được mấy dòng đầu (9 laptop / 14 iPad thay vì 21 / 23).
+    # Đọc thiếu = tụt dưới 60% lần trước (lần trước >= 6 máy): mở lại đúng trang đó 1 lần; vẫn thiếu thì đợt tự cập nhật sáng giữ kho cũ
+    # của kênh đó, fen bấm 🔄 Cập nhật kho thì lấy số mới; cả 2 đều báo. Số máy trang ghi (tong) mới chỉ ghi nhật ký (chưa rõ trang ghi
+    # theo loại máy hay cả kho).
+    cu_ds, cu_so = _kho_web_cu(k)
+    thieu = "lần trước %d máy" % cu_so if cu_so >= 6 and len(rows) < 0.6 * cu_so else ""
+    ten_k = CFG["kenh"].get(k, {}).get("ten", k) if k != "ca" else "kho"
+    if thieu and _kho_web_thu_lai("đọc thiếu trang %s (%d máy, %s)" % (k, len(rows), thieu)):
+        return {"ok": True, "dong": True}
+    if thieu and cu_ds and KHO_WEB.get("tu"):
+        KHO_WEB["rows"] += cu_ds
+        KHO_WEB.setdefault("canh", []).append("Kho %s đọc về %d máy, ít hơn hẳn %s nên giữ kho cũ; bấm 🔄 Cập nhật kho để đọc lại" % (ten_k, len(rows), thieu))
+        log("kho web: doc thieu %s %d may (%s) -> giu kho cu %d may" % (k, len(rows), thieu, cu_so))
+    else:
+        if thieu:
+            KHO_WEB.setdefault("canh", []).append("Kho %s chỉ đọc được %d máy, ít hơn hẳn %s: kiểm trang kho Polysto" % (ten_k, len(rows), thieu))
+            log("kho web: doc thieu %s %d may (%s) -> fen bam nen lay so moi" % (k, len(rows), thieu))
+        KHO_WEB["rows"] += kho_web_gom(rows, k)
+    KHO_WEB["cot"] = cot
     KHO_WEB["i"] += 1
     if KHO_WEB["i"] < len(KHO_WEB["ds"]):
         _kho_web_mo()
@@ -3139,10 +3163,38 @@ def kho_web_ds(kenh=None, n=150):
                                                            "".join(" · " + x[k] for k in ("tinh", "pin") if x.get(k))) for x in ds[:n])
 
 
+def kho_web_tiep(lan):
+    """Thử lại (fen 10/12): chỉ mở lại trang đang lỗi (giữ các trang đã đọc xong); đọc hết trang mà bảng trống thì đọc lại từ đầu."""
+    if not KHO_WEB.get("ds"):
+        return kho_web_bat(lan)
+    if KHO_WEB.get("i", 0) >= len(KHO_WEB["ds"]):
+        KHO_WEB.update(i=0, rows=[])
+    KHO_WEB.update(tok=uuid.uuid4().hex[:16], bat=now(), lan=lan, vao=False)
+    try:
+        _kho_web_mo()
+    except Exception:
+        KHO_WEB["tok"] = None
+        raise
+    k = KHO_WEB["ds"][KHO_WEB["i"]][0]
+    cu = read_json(GOI_Y_FILE, {}) or {}
+    cu.pop("web_may", None)
+    write_json(GOI_Y_FILE, dict(cu, dang=True, jid=None, web=True, bat=now(), loi="",
+                                buoc="Đang mở lại trang kho %s trên Chrome… · thử lại lần %d" % (CFG["kenh"].get(k, {}).get("ten", k) if k != "ca" else "", lan)))
+    log("kho web: mo lai trang %s (thu lai lan %d)" % (k, lan))
+    return goi_y_doc()
+
+
+def _kho_web_cu(k):
+    """Kho đã lưu lần trước của kênh k ("ca" = cả 2 kênh): (dòng máy đã gom, tổng số máy)."""
+    ds = [x for x in ((read_json(KHO_WEB_F, {}) or {}).get("may") or []) if k == "ca" or x.get("kenh") == k]
+    return ds, sum(int(x.get("so") or 1) for x in ds)
+
+
 def _kho_web_goi_y(may):
     try:
         cu = read_json(GOI_Y_FILE, {}) or {}
-        write_json(GOI_Y_FILE, dict(cu, web_may=may, buoc="Đã đọc %d dòng máy, Claude đang gợi ý chủ đề… (1–2 phút)" % len(may)))
+        write_json(GOI_Y_FILE, dict(cu, web_may=may, web_canh="; ".join(KHO_WEB.get("canh") or []),
+                                    buoc="Đã đọc %d dòng máy, Claude đang gợi ý chủ đề… (1–2 phút)" % len(may)))
         goi_y_quet(web=True)
     except Exception as e:
         cu = read_json(GOI_Y_FILE, {}) or {}
@@ -3168,7 +3220,7 @@ def _kho_web_thu_lai(ly):
         if not d.get("dang") or not d.get("web") or KHO_WEB.get("tok"):      # fen đã bấm lại / đã có lượt khác
             return
         try:
-            kho_web_bat(lan + 1)
+            kho_web_tiep(lan + 1)
         except Exception as e:
             d.update(dang=False, loi=short("Thử lại đọc kho chưa được: %s" % str(e).split("|")[-1], 200), loi_t=now(), buoc="")
             write_json(GOI_Y_FILE, d)
@@ -3212,14 +3264,14 @@ Câu trả lời cuối cùng: đúng 1 dòng bắt đầu bằng GOI_Y_JSON r�
 {"goi_y": [{"kenh": "laptop", "may": "...", "gia": "...", "chu_de": "...", "ly_do": "..."}, {"kenh": "ipad", "may": "", "gia": "", "chu_de": "...", "ly_do": "...", "loai": "mua"}]}"""
 
 
-def goi_y_quet(web=False):
+def goi_y_quet(web=False, tu=False):
     """Bấm 🔄 Cập nhật kho. Cách đọc kho (fen 15/11 13h49): mặc định "web" = mở link kho trong Chrome (kho_web_bat), xong mới gọi lại
     với web=True để Claude gợi ý từ danh sách; "poly" (config kho_cach) = Claude đọc qua connector POLY như cũ."""
     if not web and (CFG.get("kho_cach") or "web") == "web":
         cu = read_json(GOI_Y_FILE, {}) or {}
         if cu.get("dang") and cu.get("web") and now() - (cu.get("bat") or 0) < 180:
             return goi_y_doc()
-        return kho_web_bat()
+        return kho_web_bat(tu=tu)
     cu = read_json(GOI_Y_FILE, {}) or {}
     if not web and cu.get("dang") and cu.get("jid"):
         goi_y_xong(cu["jid"])
@@ -3316,7 +3368,7 @@ def goi_y_tu_sang():
         return False
     write_json(GOI_Y_TU, {"ngay": hom, "luc": now()})
     try:
-        goi_y_quet()
+        goi_y_quet(tu=True)
         log("goi y kho: tu cap nhat sang %s" % hom)
     except Exception as e:
         log("goi y kho: tu cap nhat sang loi: %s" % e)

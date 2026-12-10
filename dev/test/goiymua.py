@@ -43,7 +43,7 @@ check('gợi ý theo mùa: đánh dấu mua, không gắn máy / giá (bỏ máy
 check('máy dùng chung thấy cờ theo mùa', all(x.get("mua") for x in S.goi_y_khach()["ds"] if x["kenh"] == "ipad"))
 # 3) tự cập nhật mỗi sáng
 goi = []
-S.goi_y_quet = lambda web=False: goi.append(1) or {}
+S.goi_y_quet = lambda web=False, tu=False: goi.append(tu) or {}
 S.KHO_TU_GIO = 0
 S.CFG.pop("kho_tu_sang", None)      # reset.sh tắt ô 🌅 trong config máy thử (khỏi tự đọc kho lúc thử)
 S.write_json(S.GOI_Y_FILE, dict(S.read_json(S.GOI_Y_FILE, {}), luc=S.now() - 2 * 86400, dang=False))
@@ -52,7 +52,7 @@ r0 = S.goi_y_tu_sang()
 check('mỗi sáng: vừa mở app (chưa đủ 4 phút) thì chờ, chưa cập nhật (24/11: Chrome / tiện ích chưa sẵn sàng)', not r0 and not goi, [r0, goi])
 S.APP_MO = time.time() - 300
 r1 = S.goi_y_tu_sang(); r2 = S.goi_y_tu_sang()
-check('mỗi sáng: hôm nay chưa cập nhật -> tự cập nhật đúng 1 lần (ghi goi-y-tu.json)', r1 and not r2 and len(goi) == 1 and S.read_json(S.GOI_Y_TU, {}).get("ngay") == time.strftime("%Y-%m-%d"), [r1, r2, goi])
+check('mỗi sáng: hôm nay chưa cập nhật -> tự cập nhật đúng 1 lần (ghi goi-y-tu.json), đánh dấu đợt tự động (tu)', r1 and not r2 and goi == [True] and S.read_json(S.GOI_Y_TU, {}).get("ngay") == time.strftime("%Y-%m-%d"), [r1, r2, goi])
 os.remove(S.GOI_Y_TU); goi.clear()
 S.write_json(S.GOI_Y_FILE, dict(S.read_json(S.GOI_Y_FILE, {}), luc=S.now()))
 check('hôm nay fen đã bấm Cập nhật kho -> không tự cập nhật nữa', not S.goi_y_tu_sang() and not goi)
@@ -63,12 +63,29 @@ S.CFG.pop("kho_tu_sang", None)
 S.KHO_TU_GIO = 24
 check('trước 8h sáng -> chưa tự cập nhật', not S.goi_y_tu_sang() and not goi)
 S.KHO_TU_GIO = 0
-def loi(web=False): raise ValueError("CHON_HS|Chọn hồ sơ Chrome đã đăng nhập POLY")
+def loi(web=False, tu=False): raise ValueError("CHON_HS|Chọn hồ sơ Chrome đã đăng nhập POLY")
 S.goi_y_quet = loi
 r = S.goi_y_tu_sang(); r2 = S.goi_y_tu_sang()
 d = S.read_json(S.GOI_Y_FILE, {})
 check('tự cập nhật lỗi: ghi lỗi dễ hiểu, không thử lại trong ngày', r and not r2 and "Tự cập nhật sáng nay chưa được: Chọn hồ sơ Chrome" in d.get("loi", ""), d.get("loi"))
-# 4) cài đặt qua API
+# 4) fen 10/12 "kho máy nhảy": đợt tự cập nhật sáng đọc thiếu (laptop 3 máy, lần trước 10), hết lượt thử lại -> giữ kho cũ + ⚠
+S.write_json(S.KHO_WEB_F, {"luc": S.now(), "may": [{"kenh": "laptop", "ten": "Dell Precision 5760 Xeon", "so": 6, "gia": "21,5 triệu"},
+                                                 {"kenh": "laptop", "ten": "Lenovo Legion 7a 2026", "so": 4, "gia": "58 triệu"},
+                                                 {"kenh": "ipad", "ten": "iPad Gen 11 128GB", "so": 8, "gia": "9,7 triệu"}]})
+goi_y = []
+S._kho_web_goi_y = lambda may: goi_y.append(may)
+S._kho_web_mo = lambda: None
+S.KHO_THU_LAI = (60,)
+S.KHO_WEB.clear()
+S.KHO_WEB.update(tok="tokthu123", ds=[("laptop", "https://app.polystorevn.com/kho-may?loai=LAPTOP")], i=0, rows=[], bat=S.now(), cot=[], lan=2, vao=True, canh=[], tu=True)
+r = S.kho_web_nhan({"tok": "tokthu123", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"],
+                    "rows": [{"ten": "Dell Precision 5760 Xeon", "gia": "21.500.000", "tt": "Tồn kho"}] * 3})
+kw = S.read_json(S.KHO_WEB_F, {})
+lap = sum(x["so"] for x in kw["may"] if x["kenh"] == "laptop")
+check('tự cập nhật sáng đọc thiếu, hết lượt thử: giữ kho laptop cũ (10 máy, có Legion)', lap == 10 and any("Legion" in x["ten"] for x in kw["may"]), kw["may"])
+check('tự cập nhật sáng đọc thiếu: ghi ⚠ "giữ kho cũ"', "Laptop đọc về 3 máy, ít hơn hẳn lần trước 10 máy nên giữ kho cũ" in "; ".join(S.KHO_WEB.get("canh") or []), S.KHO_WEB.get("canh"))
+check('vẫn gợi ý từ kho (đủ máy)', goi_y and sum(x["so"] for x in goi_y[-1] if x["kenh"] == "laptop") == 10, goi_y[-1:] and len(goi_y[-1]))
+# 5) cài đặt qua API
 for f in (S.GOI_Y_TU,):
     if os.path.isfile(f): os.remove(f)
 print("\n%d đạt, %d lỗi" % (ok, bad)); sys.exit(1 if bad else 0)

@@ -1,7 +1,9 @@
 # fen 24/11 13h45 "kiểm tra app có lỗi gì ko" -> "Sửa kho Polysto": đọc kho qua Chrome lỗi tạm (hết giờ, không thấy bảng, bảng trống)
 # thì app tự thử lại tối đa 2 lần rồi mới báo lỗi; tiện ích báo "đã vào trang kho" + chẩn đoán cấu trúc trang -> nhật ký.
+# fen 10/12 "sao kho máy nhảy update quài": thử lại chỉ 1 lần, chỉ mở lại trang đang lỗi (giữ trang đã đọc); đọc thiếu (tụt dưới 60%
+# lần trước) thì mở lại trang đó 1 lần, vẫn thiếu: fen bấm thì lấy số mới + báo ⚠.
 # Chạy trên app thử khởi động lại với giờ ngắn:
-#   cd /home/claude/bug3 && POLY_KHO_HET=5 POLY_KHO_THU=3,4 bash reset.sh && python3 kholai.py
+#   cd /home/claude/bug3 && POLY_KHO_HET=5 POLY_KHO_THU=3 bash reset.sh && python3 kholai.py
 import json, os, re, time, urllib.request
 A = 'http://127.0.0.1:8790'; T = '/home/claude/bug3/tgl'; ARGS = T + '/fakechrome/args.log'; LOG = T + '/app-log.txt'
 ok = [0, 0]
@@ -84,21 +86,76 @@ for _ in range(120):
         break
     time.sleep(0.5)
 
-# 2) 3 lần liền không thấy bảng -> báo lỗi rõ, nhật ký có chẩn đoán
+# 2) 2 lần liền không thấy bảng -> báo lỗi rõ, nhật ký có chẩn đoán (fen 10/12: chỉ thử lại 1 lần)
 open(ARGS, 'w').close(); n0 = len(log_tu(0))
 req('/api/goi-y', {"quet": True})
 CT = {"an": "hidden", "path": "/kho-may", "bang": [{"th": 11, "tr": 0, "an": False}], "hop": ["Thông báo"], "tai": False, "grid": 0}
 ds = []
-for lan in (1, 2, 3):
+for lan in (1, 2):
     t = cho_tok(lan)
     ds.append(t)
     req('/api/kho-web', {"tok": t, "k": "ca", "tt": "khong-thay", "cot": ["Kho máy", "#", "TÊN MÁY & SERI"], "ct": CT}, ext=True)
-check('không thấy bảng: thử thêm 2 lần (3 mã khác nhau)', len(set(x for x in ds if x)) == 3, ds)
+check('không thấy bảng: thử thêm 1 lần (2 mã khác nhau)', len(set(x for x in ds if x)) == 2, ds)
 d = req('/api/goi-y')
-check('lần 3 vẫn không thấy: báo lỗi, hết "đang cập nhật"', not d.get('dang') and 'Không thấy bảng máy' in (d.get('loi') or ''), d)
+check('lần 2 vẫn không thấy: báo lỗi, hết "đang cập nhật"', not d.get('dang') and 'Không thấy bảng máy' in (d.get('loi') or ''), d)
 time.sleep(5)
-check('không tự mở thêm lần 4', len(toks()) == 3, toks())
+check('không tự mở thêm lần 3', len(toks()) == 2, toks())
 lg = log_tu(n0)
 check('nhật ký có chẩn đoán trang (ẩn, bảng 0 dòng, hộp Thông báo)', 'chan doan' in lg and 'Thông báo' in lg and '"tr": 0' in lg, lg[-800:])
 check('Kho Poly báo lỗi đọc web', req('/api/poly-tt').get('tt') == 'loi')
+
+
+def cho_xong_goi_y(n=240):
+    d = {}
+    for _ in range(n):
+        d = req('/api/goi-y')
+        if not d.get('dang'):
+            return d
+        time.sleep(0.5)
+    return d
+
+
+# 3) 2 link (laptop + iPad): laptop đọc xong, trang iPad không gửi về -> chỉ mở lại trang iPad, giữ phần laptop
+req('/api/goi-y', {"link": {"laptop": "https://app.polystorevn.com/kho-may?loai=LAPTOP", "ipad": "https://app.polystorevn.com/kho-may?loai=IPAD"}})
+LAP = [{"ten": "Dell Precision 5760 Xeon %d" % i, "gia": "21.500.000", "them": "16GB", "tt": "Tồn kho"} for i in range(10)]
+IPA = [{"ten": "iPad Gen 11 128GB Blue %d" % i, "gia": "9.700.000", "them": "128GB", "tt": "Tồn kho"} for i in range(8)]
+open(ARGS, 'w').close(); n0 = len(log_tu(0))
+req('/api/goi-y', {"quet": True})
+t1 = cho_tok(1)
+v = req('/api/kho-web', {"tok": t1, "k": "laptop", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"], "rows": LAP,
+                         "tong": [{"kieu": "tồn kho", "so": 10}], "cuon": 1, "giay": 9, "an": "visible"}, ext=True)
+t2 = cho_tok(2)
+check('laptop xong: mở trang iPad (mã cũ giữ)', t2 == t1 or t2, (t1, t2))
+t3 = cho_tok(3)            # trang iPad không gửi về -> hết giờ -> mở lại
+lg = log_tu(n0)
+check('hết giờ ở trang iPad: chỉ mở lại trang iPad', t3 and 'mo lai trang ipad (thu lai lan 2)' in lg and lg.count('kho web: mo laptop=') == 1, lg[-900:])
+check('nhật ký ghi số máy trang ghi + giây đọc + kéo xuống', 'laptop doc trong 9s, keo xuong 1 lan, trang visible, so may trang ghi: tồn kho=10' in lg, lg[-900:])
+v = req('/api/kho-web', {"tok": t3, "k": "ipad", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"], "rows": IPA}, ext=True)
+check('lần mở lại iPad gửi về: nhận', v.get('ok') and v.get('dong'), v)
+kw = json.load(open(T + '/kho-web.json', encoding='utf-8'))
+dem = {k: sum(x.get('so') or 1 for x in kw['may'] if x['kenh'] == k) for k in ('laptop', 'ipad')}
+check('kho có đủ laptop (từ lần 1) + iPad (lần mở lại)', dem == {'laptop': 10, 'ipad': 8}, dem)
+d = cho_xong_goi_y()
+check('gợi ý xong, không cảnh báo', not d.get('loi') and not d.get('canh'), (d.get('loi'), d.get('canh')))
+
+# 4) đọc thiếu (laptop 3 máy, lần trước 10): mở lại đúng trang laptop 1 lần; vẫn thiếu, fen bấm -> lấy số mới + ⚠
+open(ARGS, 'w').close(); n0 = len(log_tu(0))
+req('/api/goi-y', {"quet": True})
+t1 = cho_tok(1)
+v = req('/api/kho-web', {"tok": t1, "k": "laptop", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"], "rows": LAP[:3]}, ext=True)
+check('đọc thiếu: app không lưu, hẹn mở lại', v.get('ok') and v.get('dong'), v)
+d = req('/api/goi-y')
+check('đọc thiếu: báo "tự thử lại (lần 2)", lý do đọc thiếu', d.get('dang') and 'đọc thiếu trang laptop (3 máy, lần trước 10 máy)' in (d.get('buoc') or ''), d.get('buoc'))
+t2 = cho_tok(2)
+lg = log_tu(n0)
+check('mở lại đúng trang laptop', t2 and t2 != t1 and 'mo lai trang laptop (thu lai lan 2)' in lg, lg[-700:])
+v = req('/api/kho-web', {"tok": t2, "k": "laptop", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"], "rows": LAP[:3]}, ext=True)
+t3 = cho_tok(3)
+v = req('/api/kho-web', {"tok": t3, "k": "ipad", "tt": "ok", "cot": ["#", "TÊN MÁY & SERI", "GIÁ BÁN"], "rows": IPA}, ext=True)
+kw = json.load(open(T + '/kho-web.json', encoding='utf-8'))
+dem = {k: sum(x.get('so') or 1 for x in kw['may'] if x['kenh'] == k) for k in ('laptop', 'ipad')}
+check('vẫn thiếu, fen bấm: lấy số mới (3 laptop)', dem == {'laptop': 3, 'ipad': 8}, dem)
+d = cho_xong_goi_y()
+check('⚠ cảnh báo đọc thiếu hiện ở Gợi ý từ kho', 'Laptop chỉ đọc được 3 máy, ít hơn hẳn lần trước 10 máy' in (d.get('canh') or ''), d.get('canh'))
+check('không tự mở thêm lần 4', len(toks()) == 3, toks())
 print('KẾT QUẢ: %d đạt, %d lỗi' % tuple(ok))

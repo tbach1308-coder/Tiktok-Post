@@ -1,4 +1,6 @@
-// Poly TikTok 0.13 (0.13.3 fen 24/11: báo đã vào trang + chẩn đoán khi không thấy bảng) (fen 15/11 13h49 "https://app.polystorevn.com/kho-may đọc qua link này là dc mầ", chọn "Đọc link qua Chrome đã
+// Poly TikTok 0.13 (0.13.3 fen 24/11: báo đã vào trang + chẩn đoán khi không thấy bảng; 0.13.4 fen 10/12 "kho máy nhảy": đọc lúc
+// bảng chưa tải hết chỉ được mấy dòng đầu -> đợi bảng hết tải, kéo xuống cuối bảng cho trang tải thêm, ít nhất 8 giây mới đọc, gửi kèm số
+// máy trang ghi (nếu có) để app so) (fen 15/11 13h49 "https://app.polystorevn.com/kho-may đọc qua link này là dc mầ", chọn "Đọc link qua Chrome đã
 // đăng nhập"): app bấm 🔄 Cập nhật kho mở link kho đã lưu trong Chrome này, kèm #poly_kho=<mã>&k=<kênh>. Không có dấu đó thì tiện ích
 // KHÔNG làm gì trên trang Polysto. CHỈ ĐỌC: đợi bảng máy hiện, chép cột tên / cấu hình / tình trạng / giá bán (bỏ giá vốn, giá nhập,
 // seri, mã, khách, nhân viên, ghi chú, ngày), bấm nút "trang sau" của bảng nếu có (tối đa 40 trang), gửi về app rồi app đóng tab.
@@ -32,11 +34,11 @@
     if (best) {
       let hd = [...best.t.querySelectorAll('thead th, thead td')].map(sach);
       if (!hd.length) hd = [...best.t.querySelectorAll('tr:first-child th')].map(sach);
-      return { hd, rows: [...best.rows].filter(r => !r.querySelector('th')).map(r => [...r.children].map(c => (c.innerText || c.textContent || '').trim())) };
+      return { el: best.t, hd, rows: [...best.rows].filter(r => !r.querySelector('th')).map(r => [...r.children].map(c => (c.innerText || c.textContent || '').trim())) };
     }
     const g = [...document.querySelectorAll('[role=table],[role=grid]')].find(x => x.querySelectorAll('[role=row]').length > 1);
     if (g) {
-      return { hd: [...g.querySelectorAll('[role=columnheader]')].map(sach),
+      return { el: g, hd: [...g.querySelectorAll('[role=columnheader]')].map(sach),
                rows: [...g.querySelectorAll('[role=row]')].filter(r => !r.querySelector('[role=columnheader]')).map(r => [...r.querySelectorAll('[role=cell],[role=gridcell]')].map(c => (c.innerText || c.textContent || '').trim())) };
     }
     return null;
@@ -51,6 +53,40 @@
     const them = hd.map((h, i) => [h, i]).filter(([h, i]) => ok(h) && THEM.test(h) && !TT.test(h) && i !== ten && i !== gia).map(([, i]) => i).slice(0, 3);
     const tt = hd.findIndex((h, i) => h && TT.test(h.trim()) && i !== ten);
     return { ten, gia, them, tt };
+  }
+  // 0.13.4: trang còn đang tải (vòng xoay / khung xám / aria-busy đang hiện)
+  function dangTai() {
+    return [...document.querySelectorAll('[aria-busy=true],[class*=skeleton],[class*=Skeleton],[class*=spinner],[class*=Spinner],[class*=loading],[class*=Loading],[class*=animate-spin],[class*=animate-pulse]')]
+      .some(x => x.offsetParent && x.getBoundingClientRect().height > 0);
+  }
+  // 0.13.4: kéo xuống cuối bảng (bảng tải dần khi cuộn) / bấm "Xem thêm" (như nút trang sau). true = vừa kéo / bấm được, chờ trang tải thêm
+  function keoXuong(el) {
+    let keo = false;
+    const ds = [];
+    for (let x = el; x; x = x.parentElement) if (x.scrollHeight - x.clientHeight > 5) ds.push(x);
+    ds.push(document.scrollingElement || document.documentElement);
+    for (const x of ds) {
+      if (x.scrollHeight - x.clientHeight - x.scrollTop > 5) { x.scrollTop = x.scrollHeight; keo = true; }
+    }
+    const them = [...document.querySelectorAll('button, a')].find(b => /^(xem thêm|tải thêm|hiển thị thêm|load more|show more)\b/i.test(sach(b)) && sach(b).length < 30
+      && !b.disabled && b.offsetParent);
+    if (them) { them.click(); keo = true; }
+    return keo;
+  }
+  // 0.13.4: số máy trang tự ghi (vd nút lọc "Tồn kho (21)", "21 máy", "Tổng: 21") -> app so với số dòng đọc được. Chỉ đọc số, không chép ô nào.
+  function tongTrang() {
+    const out = [];
+    for (const e of document.querySelectorAll('button, a, [role=tab], span, div, p, small, label, li')) {
+      if (e.children.length > 2 || !e.offsetParent) continue;
+      const t = sach(e);
+      if (!t || t.length > 40) continue;
+      let m = t.match(/^(tất cả|tồn kho|đang bán|còn hàng|còn trong kho)\s*[(\[:·-]?\s*(\d{1,4})\s*[)\]]?$/i);
+      if (m) { out.push({ kieu: m[1].toLowerCase(), so: +m[2] }); continue; }
+      m = t.match(/^(?:tổng(?: cộng)?|total)\s*:?\s*(\d{1,4})\s*(?:máy|sản phẩm|kết quả|mục)?$/i) || t.match(/^(\d{1,4})\s*(?:máy|sản phẩm|kết quả)$/i);
+      if (m) out.push({ kieu: 'tổng', so: +m[1] });
+    }
+    const da = new Set();
+    return out.filter(x => !da.has(x.kieu + x.so) && da.add(x.kieu + x.so)).slice(0, 6);
   }
   function nutSau() {
     const ds = [...document.querySelectorAll('[class*=paginat] button, [class*=paginat] a, [class*=Paginat] button, [class*=Paginat] a, nav[aria-label] button, nav[aria-label] a, button[aria-label], a[aria-label]')];
@@ -72,9 +108,9 @@
   }
   async function chay() {
     gui({ tt: 'vao', url: location.pathname });          // báo app: tiện ích đã vào trang kho
-    let truoc = '', yen = 0, trang = 1, hd = [], cot = null;
-    const da = new Set(), rows = [];
-    for (let i = 0; i < 120; i++) {           // tối đa ~2 phút
+    let truoc = '', yen = 0, trang = 1, hd = [], cot = null, hien = 0, cuon = 0, tong = [];
+    const da = new Set(), rows = [], bd = Date.now();
+    for (let i = 0; i < 150; i++) {           // tối đa ~2,5 phút
       await ngu(1000);
       if (document.querySelector('input[type=password]')) {
         try { sessionStorage.removeItem(KEY); } catch (e) {}
@@ -82,9 +118,14 @@
       }
       const b = bang();
       if (!b || !b.rows.length) continue;
-      const dau = b.rows.length + '|' + b.rows[0].join('|');
+      if (!hien) hien = Date.now();
+      const dau = b.rows.length + '|' + b.rows[0].join('|') + '|' + b.rows[b.rows.length - 1].join('|');
       if (dau !== truoc) { truoc = dau; yen = 0; continue; }
-      if (++yen < 2) continue;                // bảng đứng yên 2 giây mới đọc
+      if (dangTai()) { yen = 0; continue; }   // 0.13.4 trang còn vòng xoay / khung xám: chưa đọc
+      if (++yen < 3) continue;                // bảng đứng yên 3 giây
+      if (cuon < 30 && keoXuong(b.el)) { cuon++; yen = 0; continue; }   // 0.13.4 kéo xuống cuối: còn dòng tải thêm thì chờ tiếp
+      if (trang === 1 && Date.now() - hien < 8000) continue;           // 0.13.4 trang 1: bảng hiện ít nhất 8 giây mới đọc
+      if (trang === 1) tong = tongTrang();
       if (da.has(dau)) break;                 // trang này đọc rồi (bấm trang sau không đổi)
       da.add(dau);
       if (!cot) { hd = b.hd; cot = chonCot(hd); if (cot.ten < 0) break; }
@@ -107,7 +148,8 @@
       const nhan = hd.length ? hd : [...document.querySelectorAll('h1,h2,h3,th,[role=columnheader]')].map(sach).filter(Boolean).slice(0, 20);
       return gui({ tt: 'khong-thay', cot: nhan.map(x => x.slice(0, 40)), ct: chanDoan() });
     }
-    gui({ tt: 'ok', cot: hd.map(x => x.slice(0, 40)), chon: { ten: hd[cot.ten], gia: cot.gia >= 0 ? hd[cot.gia] : '', them: cot.them.map(i => hd[i]), tt: cot.tt >= 0 ? hd[cot.tt] : '' }, rows, trang });
+    gui({ tt: 'ok', cot: hd.map(x => x.slice(0, 40)), chon: { ten: hd[cot.ten], gia: cot.gia >= 0 ? hd[cot.gia] : '', them: cot.them.map(i => hd[i]), tt: cot.tt >= 0 ? hd[cot.tt] : '' }, rows, trang,
+      tong, cuon, giay: Math.round((Date.now() - bd) / 1000), an: document.visibilityState });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', chay); else chay();
 })();
