@@ -187,6 +187,8 @@ LÀM 1 BÀI
    Brief, giữ phần fen không nhắc; hỏi / nhờ góp ý thì Claude chỉ trả lời, không đổi brief. Có "Hoàn tác" ở tin vừa sửa.
    Mỗi nháp 1 cuộc chat riêng, lưu theo nháp.
    Gửi ảnh vào chat (3/11): bấm vào ô chat rồi dán Ctrl+V, kéo thả ảnh vào khung chat, hoặc bấm nút 🖼 bên trái ô.
+   (11/12) Ảnh HEIC (ảnh iPhone, hay gặp khi gửi từ Mac): app tự đổi sang JPG ngay lúc gắn (hiện "Đang đổi ảnh HEIC sang JPG…"),
+   ở mọi ô gắn ảnh (bài mới, chat sửa brief, sửa bài / từng slide, quy tắc). Ảnh hỏng không đổi được thì app báo, gửi lại JPG / PNG.
    Ảnh hiện nhỏ trên ô (✕ để bỏ), gửi cùng tin (gửi mỗi ảnh không chữ cũng được), Claude xem ảnh rồi sửa / trả lời.
    Ảnh chat không lưu theo nháp (tải lại trang thì dán lại). Telegram: reply tin brief kèm ảnh cũng được.
    BẢN NHÁP (29/10 tối): mỗi nháp 1 brief riêng (kênh, chủ đề, brief, ghi chú, chat), gõ tới đâu tự lưu tới đó.

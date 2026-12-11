@@ -1155,7 +1155,7 @@ function quyTac(){
     ${LA_CON() ? '<p class="pnote">Quy tắc dùng chung cho cả shop, <b>chỉ máy shop thêm / sửa được</b>. Máy này xem được quy tắc mới nhất ở dưới; muốn thêm quy tắc thì nhắn fen.</p>' : '<p class="pnote">Ghi quy tắc mới cho mọi bài sau. Claude ghi vào đúng file luật (file quy tắc, sổ thiết kế, plugin dựng bài, lệnh viết brief của app), không sửa bài nào. Muốn sửa luôn 1 bài thì dùng ô "Sửa chung / nhắc quy tắc" trong bài đó.</p>'}
     <div class="kseg qtpv">${Object.entries(QT_PV).map(([k, t]) => `<button data-pv="${k}" class="${QT.pv === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <textarea class="in" id="qtText" placeholder="vd: slide cuối bỏ dòng &quot;Comment kèm ngân sách, Poly chọn máy 👇&quot;; bìa iPad ưu tiên ảnh máy chụp ở shop…">${esc(QT.text)}</textarea>
-    <div class="drop qtdrop" id="qtDrop"><div class="hint">Ảnh minh hoạ (không bắt buộc): dán ${phimDan()}, kéo thả hoặc <a href="#" id="qtPick">chọn file</a>.</div></div><input type="file" id="qtFile" accept="image/*" multiple hidden>
+    <div class="drop qtdrop" id="qtDrop"><div class="hint">Ảnh minh hoạ (không bắt buộc): dán ${phimDan()}, kéo thả hoặc <a href="#" id="qtPick">chọn file</a>.</div></div><input type="file" id="qtFile" accept="image/*,.heic,.heif" multiple hidden>
     <p class="err" id="qtErr"></p>
     <div class="acts"><button class="btn" id="qtDong">Đóng</button>${LA_CON() ? '' : '<button class="btn pri" id="qtGhi">Ghi quy tắc</button>'}</div>
     <div class="qtds" id="qtDs"></div></div>`;
@@ -1408,8 +1408,37 @@ function offline(){
 }
 
 /* ---------- kéo thả, dán ảnh ---------- */
-function readFiles(files, arr, cb){
-  [...files].filter(x => x && x.type && x.type.startsWith('image/')).forEach(x => { const r = new FileReader(); r.onload = () => { arr.push({name:x.name || ('anh-' + Date.now() + '.png'), data:r.result}); cb(); }; r.readAsDataURL(x); });
+// fen 11/12 17h33 "App tự đổi sang JPG lúc gửi": ảnh HEIC (ảnh iPhone, Phú gửi từ Mac) Claude không đọc được, trình duyệt Chrome cũng
+// không hiện được -> đổi sang JPG ngay trên máy đang mở app trước khi gửi (Safari tự đọc được thì vẽ lại; Chrome dùng bộ đổi heic2any
+// kèm app, MIT, chỉ tải khi có ảnh HEIC). Giữ đúng thứ tự ảnh.
+const laHeic = x => /\.(heic|heif)$/i.test(x.name || '') || /^image\/hei[cf]/i.test(x.type || '');
+let _heicLib = null;
+function heicLib(){
+  if (!_heicLib) _heicLib = new Promise((ok, loi) => { const s = document.createElement('script'); s.src = '/ui/heic2any.min.js';
+    s.onload = () => window.heic2any ? ok(window.heic2any) : loi(new Error('thiếu bộ đổi ảnh'));
+    s.onerror = () => { _heicLib = null; s.remove(); loi(new Error('không tải được bộ đổi ảnh')); }; document.head.appendChild(s); });
+  return _heicLib;
+}
+const docData = b => new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => loi(r.error || new Error('không đọc được file')); r.readAsDataURL(b); });
+async function heicJpg(x){
+  try {      // Safari / trình duyệt đọc được HEIC: vẽ lại thành JPG
+    const b = await createImageBitmap(x), c = document.createElement('canvas'); c.width = b.width; c.height = b.height;
+    c.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); const d = c.toDataURL('image/jpeg', .92); if (d.length > 200) return d;
+  } catch(e) {}
+  const h = await heicLib(); let bl = await h({blob: x, toType: 'image/jpeg', quality: .92}); if (Array.isArray(bl)) bl = bl[0];
+  return docData(bl);
+}
+async function readFiles(files, arr, cb){
+  const ds = [...(files || [])].filter(x => x && ((x.type && x.type.startsWith('image/')) || laHeic(x)));
+  const nh = ds.filter(laHeic).length; if (nh) toast('Đang đổi ' + (nh > 1 ? nh + ' ảnh' : 'ảnh') + ' HEIC sang JPG…');
+  for (const x of ds) {
+    const ten = x.name || ('anh-' + Date.now() + '.png');
+    try {
+      if (laHeic(x)) arr.push({name: ten.replace(/\.(heic|heif)$/i, '') + '.jpg', data: await heicJpg(x)});
+      else arr.push({name: ten, data: await docData(x)});
+      cb();
+    } catch(e) { toast('Không đổi được ảnh «' + ten + '» sang JPG (' + (e && e.message || e) + '). Gửi ảnh JPG / PNG giúp nhé.', true); }
+  }
 }
 function oChat(el){ return S.view === 'new' && S.form && el && el.closest && el.closest('#chatB'); }   // dán / kéo ảnh vào ô chat sửa brief
 function themAnhChat(files){ const f = S.form; f._chatAnh = f._chatAnh || []; readFiles(files, f._chatAnh, () => veChatAnh(f)); }
@@ -1463,10 +1492,10 @@ function newView(){
     <textarea class="in" id="fBrief" placeholder="${esc(k.ph.brief)}">${esc(f.brief || '')}</textarea>
     <div class="chatb" id="chatB"><div class="chatl" id="chatL"></div>
       <div class="chatanh" id="chatAnh"></div>
-      <div class="chatin"><button class="btn ghost chatpk" id="chatPick" title="Gắn ảnh (hoặc dán Ctrl+V / kéo thả ảnh vào ô chat)">🖼</button><input type="file" id="chatFile" accept="image/*" multiple hidden><input class="in" id="chatT" autocomplete="off" placeholder="💬 Chat sửa brief: vd bìa ngắn lại, slide 3 đổi sang máy khác… (dán ảnh vào đây được)"><button class="btn" id="chatGui">Gửi</button></div></div>
+      <div class="chatin"><button class="btn ghost chatpk" id="chatPick" title="Gắn ảnh (hoặc dán Ctrl+V / kéo thả ảnh vào ô chat)">🖼</button><input type="file" id="chatFile" accept="image/*,.heic,.heif" multiple hidden><input class="in" id="chatT" autocomplete="off" placeholder="💬 Chat sửa brief: vd bìa ngắn lại, slide 3 đổi sang máy khác… (dán ảnh vào đây được)"><button class="btn" id="chatGui">Gửi</button></div></div>
     <div class="mt"><span class="lbl">Ảnh shop <i>(không bắt buộc)</i></span>
       <div class="drop" id="drop"><div class="hint">Claude ưu tiên dùng ảnh này thay ảnh tự tìm. Kéo thả vào trang, dán (${phimDan()}) hoặc <a href="#" id="pick">chọn file</a>.</div></div>
-      <input type="file" id="file" accept="image/*" multiple hidden>
+      <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden>
     </div>
     <div class="mt"><span class="lbl">Ghi chú thêm <i>(vd ảnh số 1 dùng cho bìa)</i></span><textarea class="in small" id="fNote" placeholder="${esc(k.ph.note)}">${esc(f.note || '')}</textarea></div>
     <div class="henbox" id="henBox" hidden><span class="lbl">Hẹn giờ dựng bài <i>(${laMac() ? 'máy Mac' : 'máy shop'} bật, mở app lúc đó; tới giờ app tự chạy, mỗi lần 1 bài, xong báo Telegram)</i></span>
@@ -1987,7 +2016,7 @@ function renderFix(){
       <div class="fixhd"><div class="sec">💬 Hỏi / sửa bài</div><p class="fixtom" id="fixTom"></p><label class="mlab" title="Model cho lượt hỏi / sửa này và các lượt sau của bài (không đổi model đã dựng). Theo cài đặt = Kiểm máy > Model > Sửa bài">Model ${chonModel('fixModel', ['', 'sonnet', 'opus'], j.model_sua || '', 'Theo cài đặt')}</label></div>
       <div class="fchat" id="fChat"></div>
       <div class="drop fdrop" id="fdrop"><div class="hint">Thả ảnh vào đây</div></div>
-      <input type="file" id="ffile" accept="image/*" multiple hidden>
+      <input type="file" id="ffile" accept="image/*,.heic,.heif" multiple hidden>
       <div class="fin"><textarea class="in" id="fixText" rows="1" placeholder="">${esc(df.text)}</textarea><a href="#" class="btn ghost sm" id="fpick" title="Gắn ảnh mới (kéo thả hoặc dán ảnh vào trang cũng được)">📎</a><button class="btn pri" id="bFix" title="${j.session_id ? 'Claude nhớ cả bài: câu hỏi thì trả lời, nhờ sửa thì chỉ dựng lại slide cần sửa' : 'Claude trả lời hoặc sửa rồi dựng lại'}">Gửi</button></div>
       <div class="err" id="fixErr"></div>
     </div>`;
