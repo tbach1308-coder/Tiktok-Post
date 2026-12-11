@@ -137,6 +137,12 @@ dem = {k: sum(x.get('so') or 1 for x in kw['may'] if x['kenh'] == k) for k in ('
 check('kho có đủ laptop (từ lần 1) + iPad (lần mở lại)', dem == {'laptop': 10, 'ipad': 8}, dem)
 d = cho_xong_goi_y()
 check('gợi ý xong, không cảnh báo', not d.get('loi') and not d.get('canh'), (d.get('loi'), d.get('canh')))
+# fen 11/12: sổ kho cho Claude trong app (ô Hỏi / sửa bài, Viết brief, dựng) đọc
+SK = T + '/_bo-dung-design/noi-dung/kho-may.md'
+sk = open(SK, encoding='utf-8').read() if os.path.exists(SK) else ''
+check('cập nhật kho xong: ghi sổ kho noi-dung/kho-may.md (giờ cập nhật, 2 kênh, số máy, giá)', sk.startswith('# Kho máy Poly Store · cập nhật ') and '## Laptop · 10 máy' in sk
+      and '## iPad · 8 máy' in sk and '- Dell Precision 5760 Xeon 0' in sk and '21,5 triệu' in sk, sk[:500])
+check('sổ kho không có seri / HH / ghi chú / khách', 'Khách' not in sk and 'HH' not in sk.split('\n', 3)[-1] and 'SER' not in sk, sk[:300])
 
 # 4) đọc thiếu (laptop 3 máy, lần trước 10): mở lại đúng trang laptop 1 lần; vẫn thiếu, fen bấm -> lấy số mới + ⚠
 open(ARGS, 'w').close(); n0 = len(log_tu(0))

@@ -3151,6 +3151,7 @@ def kho_web_nhan(data):
         poly_ghi_tt("loi", "đọc web", "bảng kho trống")
         return {"ok": True, "dong": True}
     write_json(KHO_WEB_F, {"luc": now(), "may": may, "cot": cot})
+    so_kho_ghi()
     poly_ghi_tt("noi", "đọc web", "%d dòng máy" % len(may))
     threading.Thread(target=_kho_web_goi_y, args=(may,), daemon=True).start()
     return {"ok": True, "dong": True}
@@ -7256,6 +7257,13 @@ def lich():
         except Exception:
             log(traceback.format_exc())
         so_bai_ghi(600)      # sổ bài chung: 10 phút ghi lại 1 lần (trước mỗi lượt viết / dựng cũng ghi)
+        try:                 # sổ kho (fen 11/12): kho-web.json mới hơn lần ghi trước (lúc mở app, kho cập nhật) thì ghi lại
+            mt = os.path.getmtime(KHO_WEB_F) if os.path.isfile(KHO_WEB_F) else 0
+            if mt and mt != _SO_KHO.get("mt"):
+                _SO_KHO["mt"] = mt
+                so_kho_ghi()
+        except OSError:
+            pass
 
 
 TIKTOK_LINK = "https://www.tiktok.com/tiktokstudio/upload?from=webapp&tab=photo"   # fen chốt 29/10
@@ -7514,6 +7522,59 @@ def _tach_brief(b):
         elif not cur[2] and not l.startswith("👉") and not re.match(r"(?i)ảnh\s*:", l):
             cur[2] = l
     return bia, [(n, t, y) for n, t, y in sl if not re.match(r"(?i)cuối\b", t)]
+
+
+_SO_KHO = {}
+
+
+def so_kho_file():
+    return os.path.join(_so_bai_dir(), "kho-may.md")
+
+
+def so_kho_ghi():
+    """fen 11/12 12h25 "sao ô này không check dc kho để lấy thông tin đúng" (connector POLY bị đăng xuất, Claude không biết kho app vừa
+    cập nhật nằm ở đâu), chọn "Đọc sổ kho app vừa cập nhật" + "Bài có máy / giá là tự đối chiếu": mỗi lần cập nhật kho (và lúc mở app)
+    ghi sổ kho vào thư mục bài cho Claude đọc. Chỉ thông tin máy + giá bán (kho-web.json đã bỏ seri, HH, ghi chú, khách)."""
+    d = read_json(KHO_WEB_F, {}) or {}
+    may = [x for x in (d.get("may") or []) if isinstance(x, dict) and x.get("ten")]
+    if not may:
+        return
+    luc = time.strftime("%H:%M %d/%m/%Y", time.localtime(float(d.get("luc") or now())))
+    dong = ["# Kho máy Poly Store · cập nhật %s" % luc, "",
+            "App đọc từ kho Polysto (máy đang tồn kho) mỗi lần bấm 🔄 Cập nhật kho / tự cập nhật buổi sáng. Mỗi dòng: tên + cấu hình · số máy · "
+            "giá bán · tình trạng · pin. Chỉ thông tin máy + giá bán: không có seri, giá vốn, HH, ghi chú, khách.",
+            "Sổ cũ hơn 1 ngày thì nhắc fen bấm 🔄 Cập nhật kho (💡 Gợi ý từ kho) rồi đối chiếu lại.", ""]
+    kenh = [k for k in CFG["kenh"]] + sorted({x.get("kenh") for x in may} - set(CFG["kenh"]))
+    for k in kenh:
+        ds = [x for x in may if x.get("kenh") == k]
+        if not ds:
+            continue
+        dong.append("## %s · %d máy, %d dòng" % (CFG["kenh"].get(k, {}).get("ten", k), sum(int(x.get("so") or 1) for x in ds), len(ds)))
+        for x in ds:
+            tinh, pin = str(x.get("tinh") or "").strip(), str(x.get("pin") or "").strip()
+            phan = [str(x["ten"]).strip(), "%d máy" % int(x.get("so") or 1), str(x.get("gia") or "chưa có giá").strip()]
+            if tinh:
+                phan.append(tinh if re.search(r"[a-zà-ỹ]", tinh, re.I) else "ngoại hình " + tinh)
+            if pin:
+                phan.append(pin if pin.lower().startswith("pin") else "pin " + pin)
+            dong.append("- " + " · ".join(phan))
+        dong.append("")
+    md, fp = "\n".join(dong), so_kho_file()
+    try:
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
+        if read_text(fp) != md:
+            with open(fp + ".tmp", "w", encoding="utf-8") as f:
+                f.write(md)
+            for i in range(6):
+                try:
+                    os.replace(fp + ".tmp", fp)
+                    break
+                except PermissionError:
+                    if i == 5:
+                        raise
+                    time.sleep(0.5)
+    except Exception as e:
+        log("so kho: loi ghi %s" % e)
 
 
 def _so_bai_dir():

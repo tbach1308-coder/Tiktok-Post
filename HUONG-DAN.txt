@@ -154,7 +154,10 @@ LẤY MÁY + GIÁ TỪ KHO POLYSTO
   (24/11, đổi 10/12) Chrome không gửi kho về (hết 3 phút, hoặc trang kho chưa hiện bảng) thì app tự thử lại 1 lần sau 1 phút, chỉ mở lại
   đúng trang đang lỗi (vd chỉ trang iPad), dòng 💡 ghi "tự thử lại (lần 2)…"; 2 lần không được mới báo lỗi. (10/12) Tiện ích đợi trang kho
   tải hết bảng (kéo xuống cuối, ít nhất 8 giây) mới đọc; kho đọc về ít hơn hẳn lần trước thì mở lại trang đó 1 lần, vẫn ít: đợt tự cập nhật
-  sáng giữ kho cũ, fen bấm 🔄 thì lấy số mới; cả 2 hiện "⚠ Kho … ít hơn hẳn…" ở dòng 💡. Mở máy / mở app sau 8h thì chờ 4 phút cho Chrome sẵn sàng rồi mới tự cập nhật.
+  sáng giữ kho cũ, fen bấm 🔄 thì lấy số mới; cả 2 hiện "⚠ Kho … ít hơn hẳn…" ở dòng 💡.
+  (11/12) Mỗi lần cập nhật kho app ghi sổ kho "E:\Social Claude\_bo-dung-design\noi-dung\kho-may.md" (tên + cấu hình, số máy, giá bán,
+  tình trạng, pin, giờ cập nhật). Claude ở ô Hỏi / sửa bài, Viết brief, dựng bài tự đọc sổ này khi bài có máy cụ thể (không cần kết nối POLY):
+  tên / cấu hình lệch thì sửa theo sổ, giá fen viết lệch thì giữ và báo "Kho: …"; fen bảo "check kho" thì sửa theo sổ cả giá. Mở máy / mở app sau 8h thì chờ 4 phút cho Chrome sẵn sàng rồi mới tự cập nhật.
   (15/11 14h50) Bảng kho thật có cột TÊN MÁY & SERI, CẤU HÌNH, T.TRẠNG, PIN, GIÁ BÁN, HH, GHI CHÚ, TRẠNG THÁI: tiện ích chỉ lấy dòng tên
   (bỏ seri), cấu hình, tình trạng, pin, giá bán, trạng thái; không lấy seri, HH, ghi chú. App gom theo tên + cấu hình: "2 máy · 12,9–13,5
   triệu · Like new · pin 90–92%". Ô hồ sơ Chrome tự dò hồ sơ nào có tiện ích Poly TikTok (✓), chưa chọn thì tự dùng hồ sơ đó.

@@ -87,5 +87,5 @@ Dùng `/poly-carousel:sua-bai`. Sửa xong luôn ghi vào **mục 12 + Lịch s�
 - **Không dùng điều khiển màn hình / computer use / Cowork** (chụp màn hình, bấm, gõ) để thao tác Photoshop hay app nào trên máy shop: Photoshop chỉ chạy bằng script nền qua hàng chờ `_tu-chay` (luật 11b, 30/10). Hàng chờ không chạy thì báo fen mở Photoshop. Ngoại lệ duy nhất: chụp màn hình bài mẹo khi fen không dùng máy và đã đồng ý (mục 3 Laptop, luật 18).
 - Không nhập mật khẩu, không vượt captcha/chặn bot, không xoá hẳn file (chuyển vào `_to_delete`), không đổi cài đặt hệ thống.
 - Không bấm Đăng TikTok khi fen chưa duyệt, không upload Google Drive.
-- Không dùng Chrome thật của fen (Claude in Chrome); tải ảnh bằng `curl` (luật 19, fen chốt 30/10). Chỉ vào kho Polysto khi fen yêu cầu.
+- Không dùng Chrome thật của fen (Claude in Chrome); tải ảnh bằng `curl` (luật 19, fen chốt 30/10). Chỉ vào kho Polysto (web / POLY) khi fen yêu cầu; sổ kho `KIT/noi-dung/kho-may.md` (app ghi khi cập nhật kho) thì đọc và tự đối chiếu khi bài có máy / giá (luật 16e bản 11/12).
 - Không trộn nội dung laptop và iPad trong 1 bài. Không ghi tên, số điện thoại khách.
