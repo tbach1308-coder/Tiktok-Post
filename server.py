@@ -8922,7 +8922,8 @@ def chung_tt():
     return {"bat": bool(CFG.get("chung_bat")), "url": CHUNG["url"] if song else "", "chay": song and bool(CHUNG["url"]),
             "dang": CHUNG["dang"], "loi": CHUNG["loi"], "ma": ma, "ma_con": max(0, int(CHUNG_MA_HAN - (now() - CHUNG["ma_luc"]))) if ma else 0,
             "may": sorted(ds, key=lambda x: x.get("t") or 0), "co_cf": os.path.isfile(cf_exe()), "app_mac": os.path.isfile(APP_MAC_ZIP),
-            "app_win": os.path.isfile(APP_WIN_EXE), "nguoi": chung_nguoi(), "ep_ui": CHUNG["ep_ui"], "drive": CHUNG["drive"]}
+            "app_win": os.path.isfile(APP_WIN_EXE), "nguoi": chung_nguoi(), "ep_ui": CHUNG["ep_ui"], "drive": CHUNG["drive"],
+            "tiktok_khach": not tiktok_khach_dung()}
 
 
 # ---------------------------------------------------------------- số bài theo máy (fen 15/11 10h53 "thêm 1 tab để quản lý số lượng
@@ -9042,6 +9043,14 @@ def chung_cai(data=None):
         CHUNG["ep_ui"] = now()
         log("dung chung: day cap nhat giao dien cho may con (ban %s)" % ui_ban())
         return chung_tt()
+    if "tiktok_khach" in data:          # fen 11/12: cho / tạm dừng Đăng TikTok (web) trên máy dùng chung
+        tat = not data["tiktok_khach"]
+        save_cfg_keys({"tiktok_khach_tat": tat})
+        CFG["tiktok_khach_tat"] = tat
+        if tat:
+            with LOCK:
+                CHUNG_VE.clear()
+        log("dung chung: dang tiktok may con %s" % ("TAM DUNG" if tat else "bat lai"))
     if isinstance(data.get("tg"), dict) and data["tg"].get("may"):     # gán Telegram nhận bài riêng cho 1 máy
         ds = dict(CFG.get("chung_may") or {})
         mid, uid = str(data["tg"]["may"]), data["tg"].get("nguoi")
@@ -9380,9 +9389,20 @@ CHUNG_VE_HAN = 12 * 3600
 TIEN_ICH_DIR = os.path.join(APP, "tiktok-ext")
 
 
+# fen 11/12 16h28 "tạm dừng chức năng đăng tiktok tự động ở máy con": máy dùng chung không lấy được vé Đăng TikTok (web), vé đang có hết
+# hiệu lực, nút trên máy con mờ + báo; máy shop vẫn đăng như cũ; Gửi Telegram vẫn dùng được. Bật lại ở ⇄ Dùng chung (máy shop).
+TIKTOK_KHACH_DUNG = "Fen đang tạm dừng Đăng TikTok trên máy dùng chung. Bài vẫn bấm 📩 Gửi Telegram để đăng bằng điện thoại được."
+
+
+def tiktok_khach_dung():
+    return bool(CFG.get("tiktok_khach_tat"))
+
+
 def tiktok_ve(jid, may):
     """Vé cho tiện ích trên máy khác đọc bài jid của máy may (bấm đúp trong 5 giây dùng lại vé vừa cấp)."""
     import secrets
+    if tiktok_khach_dung():
+        raise ValueError(TIKTOK_KHACH_DUNG)
     job = load_job(jid)
     if not job or (job.get("khach") or {}).get("id") != (may or {}).get("id"):
         raise ValueError("Không thấy bài (bài của máy khác)")
@@ -11441,6 +11461,7 @@ class H(BaseHTTPRequestHandler):
                 if self.may():           # máy dùng chung: chỉ bài máy đó làm; máy shop thấy hết
                     ds = [j for j in ds if (j.get("khach") or {}).get("id") == self.may()]
                 return self.send(200, {"jobs": ds, "ui": uiv, "ep_ui": CHUNG["ep_ui"], "han_muc": han_muc_tt(), "dung": _dung_tuan_gon(),
+                                       "tiktok_dung": tiktok_khach_dung(),
                                        "remote": {"bat": bool(CFG.get("tg_lenh")), "noi": tgl_noi(), "loi": bool(tgl_trang_thai()["loi"])},
                                        "chung": {"bat": bool(CFG.get("chung_bat")), "chay": bool(CHUNG["url"]) and _cf_song(), "loi": bool(CHUNG["loi"])}})
             m = re.fullmatch(r"/api/job/([\w-]+)", u.path)
@@ -11673,6 +11694,9 @@ class HK(H):
         p0 = urlparse(self.path).path
         if self.headers.get("X-Poly-Ve") is not None or (origin or "").startswith("chrome-extension://"):
             # tiện ích Poly TikTok trên máy khác (fen 14/11): chỉ có vé mới vào, chỉ đọc / báo đúng bài của vé
+            if tiktok_khach_dung():          # fen 11/12: tạm dừng Đăng TikTok trên máy con -> vé đang có cũng thôi dùng
+                self.send(403, {"err": TIKTOK_KHACH_DUNG})
+                return False
             v = tiktok_ve_tim(self.headers.get("X-Poly-Ve") or "")
             if not v:
                 self.send(401, {"err": "Vé đăng TikTok hết hạn hoặc máy chủ vừa khởi động lại: trong app bấm lại Đăng TikTok (web)"})
@@ -11729,7 +11753,8 @@ class HK(H):
         q = parse_qs(u.query)
         try:
             if u.path == "/api/chung/toi":
-                return self.send(200, {"khach": True, "ten": self.khach["ten"], "id": self.khach["id"], "ti_ban": tien_ich_ban()})
+                return self.send(200, {"khach": True, "ten": self.khach["ten"], "id": self.khach["id"], "ti_ban": tien_ich_ban(),
+                                       "tiktok_dung": tiktok_khach_dung()})
             m = re.fullmatch(r"/api/tiktok/([\w-]+)", u.path)
             if m:      # ảnh slide lấy qua đường nối của máy này (máy khác không gọi được 127.0.0.1 của máy shop)
                 return self.send(200, tiktok_data(m.group(1), (CHUNG["url"] or "https://" + (self.headers.get("Host") or "")).rstrip("/")))

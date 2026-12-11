@@ -291,6 +291,8 @@ LÀM 1 BÀI
   (web) hoặc 🧩 Tiện ích TikTok → ⬇ Tải tiện ích → giải nén ra thư mục poly-tiktok → bấm "Mở cửa sổ TikTok" → gõ chrome://extensions
   → bật Chế độ dành cho nhà phát triển → Tải tiện ích đã giải nén → chọn poly-tiktok → đăng nhập TikTok trong cửa sổ đó → ⌘R / F5 app.
   Mỗi lần bấm app cấp cho tiện ích máy đó 1 vé 12 giờ chỉ đọc đúng bài đó (máy shop khởi động lại thì bấm lại Đăng TikTok).
+  (11/12) Tạm dừng / bật lại: máy shop mở ⇄ Dùng chung, bỏ / tích ô "Máy dùng chung được bấm Đăng TikTok (web)". Đang tạm dừng thì nút trên
+  máy con mờ ("Đăng TikTok: fen tạm dừng"), vé đang mở cũng thôi dùng; máy con vẫn 📩 Gửi Telegram / ⬇ Tải slide để đăng bằng điện thoại.
   Chỉ thêm máy của người mình tin; không dùng nữa thì bấm Bỏ. Có máy mới vào, bot Remote báo trong Telegram.
   RIÊNG TỪNG MÁY (12/11): máy khác chỉ thấy bài, nháp, lịch sử brief của chính máy đó; máy shop (admin) thấy và quản lý hết
   (danh sách bài có hàng "Máy: Tất cả / Máy shop / 👤 tên máy" để lọc). Theme: mỗi máy có theme riêng tự thêm / nhân bản,

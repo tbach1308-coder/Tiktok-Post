@@ -1,6 +1,7 @@
 // Giao diện Đăng TikTok (web) trên máy dùng chung (fen 14/11 18h07 "cho máy phú có chức năng này và file extion"):
 // chưa cài tiện ích -> hộp hướng dẫn + tải file; có tiện ích 0.11 -> đưa vé cho tiện ích rồi mở TikTok ngay trên máy đó.
 const { chromium } = require('playwright');
+const BAN = JSON.parse(require('fs').readFileSync('/home/claude/bug3/tgl/tiktok-ext/manifest.json', 'utf8')).version;   // bản tiện ích hiện tại (0.13.5 ngày 10/12)
 const A = 'http://127.0.0.1:8790', H = 'http://poly-thu.example';
 const j = (u, d) => fetch(A + u, { method: d ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: d ? JSON.stringify(d) : undefined }).then(r => r.json());
 let ok = 0, loi = 0; const check = (n, c, x) => { if (c) { ok++; console.log('✓ ' + n); } else { loi++; console.log('✗ ' + n, x === undefined ? '' : JSON.stringify(x)); } };
@@ -25,7 +26,7 @@ let ok = 0, loi = 0; const check = (n, c, x) => { if (c) { ok++; console.log('�
   const hop = await p.evaluate(() => { const m = [...document.querySelectorAll('.modal.on')].pop(); return m ? { chu: m.textContent, tai: !!m.querySelector('a[href="/tai-tien-ich"]') } : null; });
   check('chưa cài tiện ích: hiện hộp hướng dẫn cài + nút tải file', hop && hop.tai && /chưa có tiện ích/.test(hop.chu) && /chrome:\/\/extensions/.test(hop.chu), hop);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('.modal.on a[href="/tai-tien-ich"]')]);
-  check('tải file tiện ích', /^Poly-TikTok-tien-ich-0\.12\.0\.zip$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  check('tải file tiện ích', dl.suggestedFilename() === 'Poly-TikTok-tien-ich-' + BAN + '.zip', dl.suggestedFilename());
   check('hộp cài có 6 bước, bước nào cũng có hình', await p.evaluate(() => { const li = document.querySelectorAll('.modal.on .tibuoc li'); return li.length === 6 && [...li].every(x => x.querySelector('svg.tihinh')); }));
   await p.screenshot({ path: 'shots/tiktok-khach-cai.png' });
   await p.click('#tiDong');
@@ -56,11 +57,11 @@ let ok = 0, loi = 0; const check = (n, c, x) => { if (c) { ok++; console.log('�
   check('bấm lại: hỏi rồi mở lần 2', (await p.evaluate(() => window.__mo.length)) === 2);
   await p.click('#bTienIch'); await p.waitForTimeout(300);
   // 14/11 21h29: máy có 0.11.0, máy shop có 0.12.0 -> báo có bản mới; tiện ích 0.12 (tự nạp) + app Mac tự tải -> "tắt hẳn app rồi mở lại"
-  check('nút 🧩 Tiện ích TikTok: báo có bản mới 0.12.0', await p.evaluate(() => /bản 0\.11\.0, đã có bản mới 0\.12\.0/.test(([...document.querySelectorAll('.modal.on')].pop() || {}).textContent || '')));
+  check('nút 🧩 Tiện ích TikTok: báo có bản mới ' + BAN, await p.evaluate(b => (([...document.querySelectorAll('.modal.on')].pop() || {}).textContent || '').includes('bản 0.11.0, đã có bản mới ' + b), BAN));
   await p.click('#tiDong');
-  await p.evaluate(() => { document.documentElement.dataset.polyTiktok = '0.12.0'; });
+  await p.evaluate(b => { document.documentElement.dataset.polyTiktok = b; }, BAN);
   await p.click('#bTienIch'); await p.waitForTimeout(300);
-  check('nút 🧩 Tiện ích TikTok: bản mới nhất', await p.evaluate(() => /bản 0\.12\.0 \(mới nhất\)/.test(([...document.querySelectorAll('.modal.on')].pop() || {}).textContent || '')));
+  check('nút 🧩 Tiện ích TikTok: bản mới nhất', await p.evaluate(b => (([...document.querySelectorAll('.modal.on')].pop() || {}).textContent || '').includes('bản ' + b + ' (mới nhất)'), BAN));
   await p.screenshot({ path: 'shots/tiktok-khach-moi.png' });
   // máy shop: nút như cũ (không đi đường vé)
   const c4 = await b.newContext({ viewport: { width: 1440, height: 900 } }); const p4 = await c4.newPage(); p4.on('pageerror', e => errs.push('chu: ' + e.message));

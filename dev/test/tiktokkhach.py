@@ -3,6 +3,7 @@
 import json, time, urllib.request, urllib.error, urllib.parse, os, zipfile, io, re
 APP='http://127.0.0.1:8790'; K='http://127.0.0.1:8791'
 ok=[0,0]
+BAN=json.load(open('/home/claude/bug3/tgl/tiktok-ext/manifest.json', encoding='utf-8'))['version']   # bản tiện ích hiện tại (0.13.5 ngày 10/12)
 def check(n, c, x=''):
     ok[0 if c else 1]+=1; print(('✓ ' if c else '✗ ')+n, '' if c else x)
 def req(base, path, d=None, h=None, raw=False):
@@ -43,7 +44,7 @@ if not cap.strip():
 # --- cấp vé
 s,b,_=req(K,'/api/job/%s/tiktok-ve'%jp,{},h=P)
 check('máy Phú bấm Đăng TikTok: có vé + link TikTok chỉ mang ?poly=<mã bài>', s==200 and len(b.get('ve',''))>=30 and b.get('url','').endswith('poly='+jp) and 'tiktokstudio/upload' in b.get('url','') and HOST not in b.get('url',''), (s,b))
-VE=b.get('ve'); check('vé báo bản tiện ích mới', b.get('ban')=='0.12.0', b.get('ban'))
+VE=b.get('ve'); check('vé báo bản tiện ích mới', b.get('ban')==BAN, (b.get('ban'), BAN))
 s,b2,_=req(K,'/api/job/%s/tiktok-ve'%jp,{},h=P); check('bấm đúp trong 5 giây: dùng lại vé', s==200 and b2.get('ve')==VE, b2)
 s,b,_=req(K,'/api/job/%s/tiktok-ve'%jq,{},h=P); check('máy Phú xin vé bài máy Quân: không được', s in (403,404), (s,b))
 oj=next((x['id'] for x in req(APP,'/api/jobs')[1]['jobs'] if not x.get('khach') and x.get('status')=='xong'), None)
@@ -91,13 +92,42 @@ s,b,_=req(K,'/api/tiktok/'+jq,h={'Host':HOST,'Origin':EXT,'X-Poly-Ve':VQ}); chec
 s,b,hd=req(K,'/tai-tien-ich',h=P,raw=True)
 try: zz=zipfile.ZipFile(io.BytesIO(b)); names=sorted(zz.namelist())
 except Exception as e: names=[str(e)]
-check('máy khác tải file tiện ích (zip thư mục poly-tiktok)', s==200 and names==['poly-tiktok/app.js','poly-tiktok/background.js','poly-tiktok/manifest.json','poly-tiktok/tiktok.js'] and '0.12.0' in hd.get('Content-Disposition',''), (s,names,hd.get('Content-Disposition')))
+check('máy khác tải file tiện ích (zip thư mục poly-tiktok)', s==200 and names==sorted('poly-tiktok/'+f for f in os.listdir('/home/claude/bug3/tgl/tiktok-ext') if f.endswith(('.js','.json'))) and BAN in hd.get('Content-Disposition',''), (s,names,hd.get('Content-Disposition')))
 if names and names[0].startswith('poly-tiktok/'):
-    mf=json.loads(zz.read('poly-tiktok/manifest.json')); check('manifest trong zip: 0.12.0, có quyền đường nối + app.js cả trên app máy shop', mf['version']=='0.12.0' and 'http://127.0.0.1:8777/*' in [m for c in mf['content_scripts'] if 'app.js' in c['js'] for m in c['matches']] and 'https://*.trycloudflare.com/*' in mf['host_permissions'] and any('app.js' in c['js'] for c in mf['content_scripts']), mf)
+    mf=json.loads(zz.read('poly-tiktok/manifest.json')); check('manifest trong zip: bản mới, có quyền đường nối + app.js cả trên app máy shop', mf['version']==BAN and 'http://127.0.0.1:8777/*' in [m for c in mf['content_scripts'] if 'app.js' in c['js'] for m in c['matches']] and 'https://*.trycloudflare.com/*' in mf['host_permissions'] and any('app.js' in c['js'] for c in mf['content_scripts']), mf)
 s,b,_=req(K,'/tai-tien-ich',h={'Host':HOST},raw=True); check('chưa vào dùng chung: không tải được', s==401, s)
 s,b,_=req(APP,'/tai-tien-ich',raw=True); check('máy shop cũng tải được file tiện ích', s==200 and b[:2]==b'PK', s)
 # --- máy shop như cũ
 if oj:
     s,b,_=req(APP,'/api/tiktok/'+oj,h={'Origin':EXT}); check('máy shop: tiện ích đọc bài như cũ (127.0.0.1)', s==200 and all(f['url'].startswith('http://127.0.0.1:8790/file') for f in b.get('files',[])), (s,str(b)[:150]))
+# --- fen 11/12 16h28 "tạm dừng chức năng đăng tiktok tự động ở máy con"
+s,b,_=req(K,'/api/job/%s/tiktok-ve'%jp,{},h=P); VE2=b.get('ve') if s==200 else None
+time.sleep(5.5)
+s,b,_=req(APP,'/api/chung',{"tiktok_khach": False})
+check('máy shop tạm dừng Đăng TikTok máy con: /api/chung báo tiktok_khach=false', s==200 and b.get('tiktok_khach') is False, (s, b.get('tiktok_khach')))
+cfg=json.load(open('/home/claude/bug3/tgl/config.json', encoding='utf-8-sig'))
+check('ghi vào config (khởi động lại vẫn giữ)', cfg.get('tiktok_khach_tat') is True, cfg.get('tiktok_khach_tat'))
+s,b,_=req(K,'/api/job/%s/tiktok-ve'%jp,{},h=P)
+check('máy con bấm Đăng TikTok: không cấp vé, báo tạm dừng + chỉ Gửi Telegram', s==400 and 'tạm dừng Đăng TikTok' in (b.get('err') or '') and 'Gửi Telegram' in (b.get('err') or ''), (s,b))
+s,b,_=req(K,'/api/tiktok/'+jp,h={'Host':HOST,'Origin':EXT,'X-Poly-Ve':VE2 or VE})
+check('vé đang mở trên máy con: thôi dùng (403, báo tạm dừng)', s==403 and 'tạm dừng' in (b.get('err') or ''), (s,b))
+s,b,_=req(K,'/api/tiktok-dang',{"id":jp,"ok":True},h={'Host':HOST,'Origin':EXT,'X-Poly-Ve':VE2 or VE})
+check('tiện ích máy con báo đã đăng bằng vé cũ: chặn', s==403, (s,b))
+check('máy con biết đang tạm dừng (/api/chung/toi + /api/jobs)', req(K,'/api/chung/toi',h=P)[1].get('tiktok_dung') is True and req(K,'/api/jobs',h=P)[1].get('tiktok_dung') is True)
+s,b,_=req(K,'/api/job/%s/telegram'%jp,{},h=P)
+check('máy con vẫn Gửi Telegram được (không bị chặn vì tạm dừng)', 'tạm dừng' not in json.dumps(b, ensure_ascii=False), (s,b))
+if oj:
+    s,b,_=req(APP,'/api/tiktok/'+oj,h={'Origin':EXT}); check('máy shop: tiện ích đọc bài như cũ khi máy con tạm dừng', s==200 and b.get('files'), s)
+import subprocess
+ra=subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tiktokdungui.js'), json.dumps({"tok": TP, "jid": jp})], capture_output=True, text=True, timeout=120)
+try: ui=json.loads(ra.stdout.strip().splitlines()[-1])
+except Exception: ui={}; print(ra.stdout[-600:], ra.stderr[-600:])
+check('giao diện máy con: nút "Đăng TikTok: fen tạm dừng" mờ + dòng báo Gửi Telegram', ui.get('nut_mo') is True and 'tạm dừng' in (ui.get('nut') or '') and 'Gửi Telegram' in (ui.get('bao') or ''), ui)
+check('giao diện máy shop: ⇄ Dùng chung có ô "được Đăng TikTok" đang bỏ tích', ui.get('o_tich') is False and 'Đang tạm dừng' in (ui.get('o_bao') or ''), ui)
+check('không lỗi trang', not ui.get('loi'), ui.get('loi'))
+s,b,_=req(APP,'/api/chung',{"tiktok_khach": True})
+s,b,_=req(K,'/api/job/%s/tiktok-ve'%jp,{},h=P)
+check('bật lại: máy con lấy vé được như cũ', s==200 and len(b.get('ve',''))>=30, (s,b))
+check('bật lại: máy con biết hết tạm dừng', req(K,'/api/jobs',h=P)[1].get('tiktok_dung') is False)
 req(APP,'/api/chung',{"bat": False})
 print('\nKẾT QUẢ: %d đạt, %d lỗi' % tuple(ok))
