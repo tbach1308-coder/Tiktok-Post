@@ -12,7 +12,7 @@ Hay bị bắt: Photoshop chỉ qua hàng chờ `_tu-chay`, không điều khi�
 
 Việc:
 1. Tạo thư mục bài + `tai-nguyen\` (iPad: `tai-nguyen\anh-that\` + `tai-nguyen\script\`). Kê ảnh từng slide; ảnh fen gửi và ảnh shop trước, ảnh hãng cỡ gốc, nền mờ chưa dùng ở bài cũ.
-2. Tách nền / làm nền bằng `KIT/code/tach_nen_ps.py` + `KIT/prep/tach_nen.py`. Laptop: ảnh khung đúng cỡ `shot()`. iPad: ảnh Apple cắt đúng màu, đổi tông viền nhôm.
+2. Tách nền / làm nền bằng `KIT/code/tach_nen_ps.py` + `KIT/prep/tach_nen.py`. **Ảnh máy không bị cắt (16m, 11/12):** crop chỉ bỏ nền thừa, chừa ≥ 4% quanh món đồ; ảnh vào thẻ / khung khác tỉ lệ thì khung co theo ảnh hoặc thu nhỏ ảnh (không cắt cho đầy); món đồ cách mép slide ≥ 40px (trừ bìa tràn 17c); Read lại từng ảnh đã cắt / thẻ ghép xem đủ 4 góc máy, camera, đầu bút rồi mới dựng. Laptop: ảnh khung đúng cỡ `shot()`. iPad: ảnh Apple cắt đúng màu, đổi tông viền nhôm.
 3. Viết phần slide từ mẫu gần nhất: Laptop `KIT/slides/<bai>_slides.jsx`; iPad `<bai>\tai-nguyen\script\bai.part.jsx` (mẫu `KIT/ipad/vi-du-bai-pin.part.jsx`, kết thúc `ketThuc("vN.log")`).
 4. Tự soi: Laptop `kiem_anh.py tai-nguyen` (OK 0) + xem soi-vien.png; cả 2 kênh dò trùng `trung_anh.py kiem` (không còn TRUNG).
 5. Build (Laptop `KIT/code/build.py`, iPad `KIT/ipad/build.py`) rồi `KIT/code/chay_ps.py` (chờ tới khi Photoshop xong), đọc log.

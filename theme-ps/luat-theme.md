@@ -94,6 +94,7 @@ Chữ viết tay (font `FTAY`: Ink Free, có dấu tiếng Việt; theme đổi 
   - `gia` tự thêm "giá: " phía trước (đổi bằng `gia_chu`, `""` = bỏ). Giá viết kiểu "24tr500", "2tr", "1tr500". Không có giá thì bỏ `gia`.
   - `xoay` mặc định nghiêng −2…−4° như viết tay; `tu` (`"duoi"` | `"tren"` | `"trai"` | `"phai"`) cạnh mũi tên đi ra, mặc định tự chọn; `huong: "doc"` nếu muốn mũi tên cắm ngang.
 - Trên trang đã có ảnh (bìa ảnh thật, `bgPhoto`...): `chuThich(ds, { mau, co })`, toạ độ px trên trang.
+- **Ảnh không bị cắt (luật 16m, fen 11/12 "hình đang bị cắt lỗi"):** món đồ được chú thích phải thấy trọn trong trang (4 góc máy, cụm camera, đầu bút): chọn `tam` / `thu` / `cy` cho vừa, món đồ cách mép trang ≥ 40px. Tự ghép ảnh thành thẻ (ảnh trong khung bo góc trên nền tối) thì **thẻ co theo tỉ lệ ảnh** hoặc thu nhỏ ảnh cho vừa thẻ, không cắt ảnh cho đầy thẻ dọc; ảnh gốc chụp sát mất góc máy thì đổi ảnh khác. Read lại ảnh ghép trước khi dựng.
 - Luật: tối đa 4 chú thích / trang, mỗi cái ≤ 3 dòng, ≤ 18 ký tự / dòng. Chữ nằm trên chỗ trống của ảnh, không đè lên món đồ, không đè lên nhau; mũi tên không cắt qua chữ khác.
   Cỡ chữ mặc định 46 (`co`), tối thiểu 38. Không thêm khung, bóng, emoji quanh chữ. Giá phải đúng giá bài (không bịa); bài không nói giá thì bỏ `gia`.
 - Agent duyệt chấm thêm: chữ viết tay đọc rõ (tương phản với ảnh), mũi tên chỉ đúng món, không đè, dấu tiếng Việt đủ.
@@ -134,6 +135,7 @@ Phần riêng `_bang-xanh.jsx` (`"them": ["_bang-xanh.jsx"]`), ảnh trong `bang
 - Agent duyệt chấm theo luật kênh như bài không theme (không theo mục "Khi viết slide" bên dưới: theme này không phẳng).
 
 ## Khi viết slide
+- Ảnh máy không bị cắt (luật 16m, 11/12, mọi theme): món đồ slide đang nói thấy trọn (4 góc, camera, nút, đầu bút), không cắt ảnh cho đầy khung / thẻ, cách mép slide ≥ 40px (trừ bìa tràn theo 17c).
 - Theme phẳng: không đặt ảnh phủ kín trang (ảnh nền mờ, `bg-thumb.png`, `lopBia` có nền): nền phẳng của theme là nền. Theme glass và theme ảnh thật: xem mục trên (dùng `bgPhoto`, không dùng `bg-thumb` / `lopBia` có nền; bìa theme ảnh thật là `biaAnhThat`). Bìa: `newDoc` → "POLY STORE" → tiêu đề → ảnh máy tách nền (`devIn` / `placeAt`), không khung, không bóng.
 - Màu: chỉ dùng biến (`C.WHITE` chữ thường, `YEL2` iPad / `YEL` Laptop cho chữ nhấn, `C.GREEN_L` tên máy / số nổi bật, `C.GREEN` nhãn, `MINT` + `NAVY` ô ghi chú). Không ghi mã màu cứng trong slide.
 - Font: chỉ `F.T` (tiêu đề, giá, câu hỏi cuối), `F.B` (thân, nhãn). Không gọi tên font cụ thể.

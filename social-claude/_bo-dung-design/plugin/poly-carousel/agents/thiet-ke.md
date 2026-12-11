@@ -43,6 +43,7 @@ Vai trò: nhà thiết kế khó tính. Mục tiêu: slide nhìn **cân, thoáng
 - Ảnh máy không phóng > 1.0, ảnh chụp màn hình không phóng > 1.2. Chữ UI trong ảnh chụp màn hình sau khi thu nhỏ vẫn phải đọc được (≥ ~14px); nhỏ quá thì cắt sát vùng cần xem rồi khoanh nhấn.
 - Cắt bỏ: tên tài khoản, thông báo, tab cá nhân, logo/watermark shop khác, phần cửa sổ khác lấn vào, mép cửa sổ thừa 1–10px ở viền ảnh. Ảnh minh họa còn chữ in / tem / logo thương hiệu, hoặc nhãn ghi tên nguồn thay vì "ảnh minh họa" là Phải sửa (luật 16j).
 - Ảnh trong cùng bài cùng kiểu (cùng góc chụp, cùng nền studio, cùng cỡ máy).
+- **Ảnh máy không bị cắt (luật 16m, 11/12).** Phóng 2x bốn mép mỗi slide có ảnh máy: máy / bút / phụ kiện bị cắt mất góc, cụm camera, nút, đầu bút (do crop cho đầy thẻ / khung), hoặc món đồ, thẻ ảnh sát / tràn mép slide (< 40px, trừ bìa tràn theo 17c) là **Phải sửa**: ghi cách sửa cụ thể (đổi tỉ lệ thẻ theo ảnh, thu nhỏ ảnh, đổi `tam` / `thu`, hoặc đổi ảnh khác).
 
 ## 4b. Bìa (luật 17c) — chấm riêng, fen bắt lỗi này nhiều
 [iPad] Fen 27/11 "bố cục mấy slide này sinh động hơn": **Phải sửa** khi 2 slide nội dung liền nhau cùng kiểu bố cục (menu `KIT/ipad/BO-CUC.md`: A so sánh 2 cột + VS, B chia đôi + chữ to, C máy nghiêng + 2 thẻ, D chữ rất to + ảnh tròn, E hàng thẻ, F ảnh trên + thẻ dưới), cả bài < 3 kiểu, hoặc kiểu F (ảnh trên + thẻ dưới) quá 1 slide. Ghi cách sửa bằng tên kiểu + hàm (vd "slide 4 đổi sang D: bcSo + bcAnhTron").
