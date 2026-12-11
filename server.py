@@ -1362,7 +1362,10 @@ def chay_lai_job(job, tiep=True):
     job.pop("loi_chay", None)
     sid = job.get("session_id")
     if sid and tiep:
-        start_run(job, read_prompt("chay-tiep-canva.txt" if job.get("dung_bang") == "canva" else "chay-tiep.txt"), "tiep", sid)
+        pr = read_prompt("chay-tiep-canva.txt" if job.get("dung_bang") == "canva" else "chay-tiep.txt")
+        if job.get("dung_bang") != "canva" and job.get("theme_ps"):      # fen 11/12: lượt trước bị chặn đọc theme -> chỉ chỗ đọc bản chép
+            pr += "\n\nTheme Photoshop của bài (đọc lại, đường dẫn mới): " + theme_ps_bien(job)
+        start_run(job, pr, "tiep", sid)
     else:
         start_run(job, build_prompt_dung(job), "dung")
 
@@ -5554,6 +5557,28 @@ def theme_ps_tim(tid):
     return next((t for t in theme_ps_ds() if t["id"] == tid), None)
 
 
+def theme_ps_chep(job, t):
+    """fen 11/12 17h19 "máy con chọn theme chạy lỗi ko ra hình": Claude Code chỉ cho đọc thư mục làm việc + --add-dir, thư mục theme
+    của app (E:/Tool/poly-dung-bai/theme-ps) không nằm trong đó -> "chưa cấp quyền đọc luat-theme.md", Sonnet dừng (Opus trước đây
+    đọc vòng bằng python). Chép luật theme + file .jsx / .json chữ (không ảnh) vào thư mục bài (đã được đọc) cho Claude đọc; lệnh build
+    --theme vẫn trỏ file gốc (python đọc). Trả thư mục bản chép, lỗi thì "" (Claude vẫn thử file gốc như cũ)."""
+    try:
+        dich = os.path.join(job_dir(job["id"]), "theme-ps")
+        os.makedirs(os.path.join(dich, t["id"]), exist_ok=True)
+        for ten in os.listdir(THEME_PS_DIR):
+            f = os.path.join(THEME_PS_DIR, ten)
+            if os.path.isfile(f) and ten.lower().endswith((".md", ".jsx")) and os.path.getsize(f) < 400 * 1024:
+                shutil.copyfile(f, os.path.join(dich, ten))
+        for ten in ("theme.json", "theme.jsx"):
+            f = os.path.join(THEME_PS_DIR, t["id"], ten)
+            if os.path.isfile(f):
+                shutil.copyfile(f, os.path.join(dich, t["id"], ten))
+        return dich if os.path.isfile(os.path.join(dich, "luat-theme.md")) else ""
+    except (OSError, KeyError) as e:
+        log("theme ps: khong chep duoc ban doc cho %s: %s" % (job.get("id"), e))
+        return ""
+
+
 def theme_ps_bien(job):
     """Dòng {theme_ps} trong lệnh dựng Photoshop: không theme thì "(không)"."""
     th = job.get("theme_ps") if isinstance(job.get("theme_ps"), dict) else None
@@ -5563,19 +5588,27 @@ def theme_ps_bien(job):
             '(theme "%s" fen chọn đã bị bỏ khỏi kho: dựng theo theme của kênh như thường)' % short(th.get("ten") or "", 60)
     jsx = os.path.join(THEME_PS_DIR, t["id"], "theme.jsx").replace("\\", "/")
     luat = os.path.join(THEME_PS_DIR, "luat-theme.md").replace("\\", "/")
+    ban = theme_ps_chep(job, t)
+    if ban:
+        luat = os.path.join(ban, "luat-theme.md").replace("\\", "/")
+        doc = ("\nĐỌC theme ở bản chép trong thư mục bài: \"%s\" (luật theme, các file _*.jsx dùng chung, %s/theme.json + theme.jsx "
+               "của theme này). KHÔNG đọc thư mục theme gốc của app (Claude không được cấp quyền đọc ở đó, đừng tìm cách đọc vòng); "
+               "chỉ lệnh build mới trỏ file gốc qua --theme \"%s\"." % (ban.replace("\\", "/"), t["id"], jsx))
+    else:
+        doc = ""
     if t.get("giu_kenh"):
         return ('"%s" (kho chung, %s: %s)\n'
                 "Dựng bằng theme này: đọc mục theme \"%s\" trong \"%s\" trước khi viết slide; ghép theme khi build: iPad thêm --theme \"%s\" vào lệnh ipad/build.py, "
                 "Laptop thêm --theme \"%s\" vào lệnh code/build.py (mọi lần build, cả lần dựng lại). Theme này GIỮ NGUYÊN kiểu bài của kênh "
                 "(màu, font, nền ảnh mờ, bg-thumb, khung, hiệu ứng, bìa theo luật kênh như bài không theme), chỉ tự thêm phần trang trí của theme: "
                 "chừa trống chỗ trang trí ghi trong luật theme. Dặn agent thiết kế + agent duyệt: chấm theo luật kênh như thường, trang trí do theme tự thêm."
-                % (t["ten"], t["kieu"], t["mo_ta"], t["ten"], luat, jsx, jsx))
+                % (t["ten"], t["kieu"], t["mo_ta"], t["ten"], luat, jsx, jsx)) + doc
     return ('"%s" (kho chung, %s: %s)\n'
             "Dựng bằng theme này: đọc \"%s\" trước khi viết slide; ghép theme khi build: iPad thêm --theme \"%s\" vào lệnh ipad/build.py, "
             "Laptop thêm --theme \"%s\" vào lệnh code/build.py (mọi lần build, cả lần dựng lại). Theme thắng phần màu, font, nền, thẻ, "
             "hiệu ứng của theme kênh (luật 15 nền ảnh mờ, phát sáng, kính mờ, bg-thumb không áp dụng); nội dung, bố cục, ảnh máy vẫn theo luật. "
             "Dặn agent thiết kế + agent duyệt: bài dùng theme Photoshop \"%s\" (đọc \"%s\"), chấm màu / font / nền theo theme, không theo theme kênh."
-            % (t["ten"], t["kieu"], t["mo_ta"] or "nền phẳng", luat, jsx, jsx, t["ten"], luat))
+            % (t["ten"], t["kieu"], t["mo_ta"] or "nền phẳng", luat, jsx, jsx, t["ten"], luat)) + doc
 
 
 def canva_bien(job):

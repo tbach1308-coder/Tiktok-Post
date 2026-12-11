@@ -1,6 +1,6 @@
 # Thử kho theme Photoshop (fen 12/11 "thiết kế template kho chung bằng photoshop"): danh sách, ảnh xem trước,
 # Chạy bài với theme -> lệnh Claude có dòng theme (đường dẫn theme.jsx, luật), sửa slide cũng mang theme, máy dùng chung thấy theme.
-import json, time, urllib.request, urllib.error, os
+import json, time, urllib.request, urllib.error, os, re
 APP = 'http://127.0.0.1:8790'; K = 'http://127.0.0.1:8791'
 TGL = '/home/claude/bug3/tgl'
 ok = [0, 0]
@@ -58,7 +58,8 @@ check('bài vẫn là Photoshop (không dung_bang canva)', j.get('dung_bang') !=
 pr = prompt()
 check('lệnh dựng có dòng Theme Photoshop + tên theme + kiểu', 'Theme Photoshop: "Phẳng · Xanh lá đêm" (kho chung, phẳng:' in pr, pr[:600])
 check('lệnh dựng có --theme đúng file theme.jsx', '--theme "%s/theme-ps/phang-xanh-dem/theme.jsx"' % TGL in pr, pr[:900])
-check('lệnh dựng dặn đọc luật theme + agent chấm theo theme', '%s/theme-ps/luat-theme.md' % TGL in pr and 'agent duyệt' in pr, pr[:900])
+# 11/12: đọc bản chép luật theme trong thư mục bài (Claude không được đọc thư mục theme gốc của app)
+check('lệnh dựng dặn đọc luật theme + agent chấm theo theme', re.search(re.escape(TGL) + r'/jobs/[\w-]+/theme-ps/luat-theme\.md', pr) is not None and 'agent duyệt' in pr, pr[:900])
 s, b, _ = req(APP, '/api/jobs')
 it = next((x for x in b.get('jobs', []) if x['id'] == jid), {})
 check('danh sách bài có theme_ps (nhãn 🖌)', (it.get('theme_ps') or {}).get('id') == 'phang-xanh-dem', it)
