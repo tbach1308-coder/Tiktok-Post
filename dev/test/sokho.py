@@ -47,5 +47,14 @@ KIT = '/home/claude/tiktok-post/social-claude'
 kt = open(KIT + '/_bo-dung-design/plugin/poly-carousel/agents/kiem-thong-tin.md', encoding='utf-8').read()
 q = open(KIT + '/POLY-quy-tac-lam-content.md', encoding='utf-8').read()
 check('agent kiểm thông tin + luật 16e trỏ tới sổ kho', 'noi-dung\\kho-may.md' in kt and '**Sổ kho do app ghi (11/12):**' in q)
+# fen 11/12 14h07: phiên chạy tiếp vẫn nói "kho đăng xuất" -> mỗi lệnh (sửa, dựng, trả lời, Viết brief, chat brief) nhắc thẳng sổ kho
+job = {"id": "thu-sokho", "kenh": "laptop", "brief": "Slide 5 – ThinkPad P15", "thu_muc_bai": T + "/ws/Laptop/T12_Thu"}
+for ten, p in (("sửa (phiên mới)", S.build_prompt_sua(job, "check kho lại", [], [], False)), ("sửa (chạy tiếp phiên)", S.build_prompt_sua(job, "kiểm tra bài viết", [], [], True)),
+               ("dựng", S.build_prompt_dung(dict(job, anh=[]))), ("trả lời câu hỏi", S.build_prompt_tra_loi(job, [{"q": "a?", "opts": ["x", "y"]}], {"0": "1"}))):
+    check('lệnh %s: nhắc sổ kho (đường dẫn, giờ, số máy), không cần POLY' % ten, 'Sổ kho mới nhất (fen 11/12): "' in p and 'noi-dung/kho-may.md' in p
+          and 'cập nhật 12:18 11/12/2026; Laptop · 3 máy; iPad · 9 máy' in p and 'Không cần connector POLY' in p, p[-700:])
+os.remove(SK)
+check('chưa có sổ kho: lệnh không nhắc', 'Sổ kho mới nhất' not in S.build_prompt_sua(job, "x", [], [], True))
+S.so_kho_ghi()
 if cu is not None: S.write_json(S.KHO_WEB_F, cu)
 print("\n%d đạt, %d lỗi" % (ok, bad)); sys.exit(1 if bad else 0)

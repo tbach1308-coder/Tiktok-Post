@@ -704,9 +704,9 @@ def build_prompt_dung(job):
     }
     if job.get("dung_bang") == "canva":
         data.update(canva_bien(job))
-        return fill(read_prompt("dung-canva.txt"), data)
+        return fill(read_prompt("dung-canva.txt"), data) + nhac_so_kho()
     data["theme_ps"] = theme_ps_bien(job)
-    return fill(read_prompt("dung-bai.txt"), data)
+    return fill(read_prompt("dung-bai.txt"), data) + nhac_so_kho()
 
 
 HOI_RE = re.compile(r"^[\s*_`-]*(?:\d+[.)]\s*)?[*_`]*HOI_FEN[*_`]*\s*:\s*(.+?)\s*$", re.M)
@@ -731,7 +731,7 @@ def build_prompt_tra_loi(job, hoi, chon):
             continue
         o = h["opts"][int(c)] if str(c).isdigit() and int(c) < len(h["opts"]) else str(c)
         dong.append("- %s → %s%s" % (h["q"], o, " (giữ như đang làm)" if str(c) == "0" else ""))
-    return fill(read_prompt("tra-loi.txt"), {"thu_muc_bai": job.get("thu_muc_bai") or "", "tra_loi": "\n".join(dong)})
+    return fill(read_prompt("tra-loi.txt"), {"thu_muc_bai": job.get("thu_muc_bai") or "", "tra_loi": "\n".join(dong)}) + nhac_so_kho()
 
 
 def build_prompt_sua(job, text, slides, anh, resumed):
@@ -746,10 +746,10 @@ def build_prompt_sua(job, text, slides, anh, resumed):
     }
     if job.get("dung_bang") == "canva":     # bài dựng bằng Canva: sửa trên thiết kế Canva, xuất lại slide
         data.update(canva_bien(job))
-        return fill(read_prompt("sua-canva.txt"), data)
+        return fill(read_prompt("sua-canva.txt"), data) + nhac_so_kho()
     data["theme_ps"] = theme_ps_bien(job)       # bài dựng theo theme Photoshop: dựng lại cũng phải --theme
     tpl = read_prompt("sua-bai.txt" if resumed else "sua-bai-moi.txt")
-    return fill(tpl, data)
+    return fill(tpl, data) + nhac_so_kho()
 
 
 # ---------------------------------------------------------------- doc log Claude
@@ -3431,7 +3431,7 @@ def viet_brief(data):
         "kho": kho_khoi(data.get("kho"), kenh),
         "theme": theme_mo_ta(data.get("theme_canva")),
         "out": out.replace("\\", "/"),
-    })
+    }) + nhac_so_kho()
     job = {"id": jid, "kenh": kenh, "loai": "brief", "brief": "", "ten_bai": "", "tieu_de": "Viết brief: " + short(chu_de, 60),
            **({"khach": {"id": data["_khach"].get("id"), "ten": data["_khach"].get("ten")}} if isinstance(data.get("_khach"), dict) else {}),
            "chu_de": chu_de, "ngay_dang": "", "ghi_chu": "", "created": now(), "status": "moi", "runs": []}
@@ -3587,7 +3587,7 @@ def chat_brief(data):
         "kho": kho_khoi(data.get("kho"), kenh),
         "theme": theme_mo_ta(data.get("theme_canva")),
         "out": out.replace("\\", "/"),
-    })
+    }) + nhac_so_kho()
     job = {"id": jid, "kenh": kenh, "loai": "brief", "chat": True, "brief": "", "ten_bai": "", "tieu_de": "Chat brief: " + short(tin or "(ảnh)", 60), "anh": anh,
            **({"khach": {"id": data["_khach"].get("id"), "ten": data["_khach"].get("ten")}} if isinstance(data.get("_khach"), dict) else {}),
            "chu_de": (data.get("chu_de") or "").strip(), "ngay_dang": "", "ghi_chu": "", "created": now(), "status": "moi", "runs": [],
@@ -7525,6 +7525,21 @@ def _tach_brief(b):
 
 
 _SO_KHO = {}
+
+
+def nhac_so_kho():
+    """fen 11/12 14h07: lượt "kiểm tra bài viết" (chạy tiếp phiên cũ) vẫn trả "kho đang bị đăng xuất" dù đã có sổ kho + luật chung mới
+    -> nhắc thẳng trong lệnh mỗi lượt (dựng, sửa, trả lời, Viết brief, chat brief): đường dẫn sổ, giờ cập nhật, số máy."""
+    fp = so_kho_file()
+    t = read_text(fp) if os.path.isfile(fp) else ""
+    if not t:
+        return ""
+    luc = t.split("\n", 1)[0].split("cập nhật", 1)[-1].strip() or "?"
+    dem = "; ".join(re.findall(r"^## (.+?),", t, re.M)) or "?"
+    return ("\n\nSổ kho mới nhất (fen 11/12): \"%s\" (cập nhật %s; %s). Bài / brief có nêu máy cụ thể thì Read sổ này, đối chiếu tên, cấu hình, "
+            "giá theo luật chung mục \"Sổ kho\": tên / cấu hình lệch sổ thì sửa theo sổ; giá hoặc chữ fen tự viết lệch sổ thì giữ, báo 1 dòng "
+            "\"Kho: …\"; fen bảo kiểm / cập nhật theo kho thì sửa theo sổ cả giá. Không cần connector POLY, không nói kho bị đăng xuất, "
+            "không dùng sổ / file kho cũ hay lời nhắn cũ trong phiên này về kho." % (fp.replace("\\", "/"), luc, dem))
 
 
 def so_kho_file():
