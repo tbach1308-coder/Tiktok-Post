@@ -2001,7 +2001,7 @@ def start_run(job, prompt, kind, resume=None, label=None, model=None, them_dir=N
                                                             else model_cho(job, "model_duyet_canva" if job.get("dung_bang") == "canva" else "model_duyet")))
     if doi_goc():   # lệnh mẫu ghi đường dẫn máy shop (E:/Social Claude/...): đổi sang thư mục máy này (Mac / máy mới)
         prompt = mac_doi(prompt, mac_bang_cfg())
-    if job.get("khach") and kind not in ("quy-tac", "hoi", "goi-y"):
+    if job.get("khach") and kind not in ("quy-tac", "hoi", "goi-y") and not chung_full((job.get("khach") or {}).get("id")):
         prompt += KHACH_KHONG_LUAT
     with open(os.path.join(d, "prompt-%d.txt" % n), "w", encoding="utf-8") as f:
         f.write(prompt)
@@ -8775,7 +8775,20 @@ CHUNG_MA_HAN = 900
 CHUNG_CAM = {"GET": (r"/api/chung", r"/api/chung/may", r"/api/bai-co-san", r"/api/thong-ke", r"/api/poly-tt", r"/kho-mo"),
              "POST": (r"/api/tat", r"/api/login", r"/api/thong-ke", r"/api/goi-y", r"/api/poly-tt", r"/api/kho-web", r"/api/cai-claude", r"/api/chung", r"/api/tiktok-(soi|dang|nhac)", r"/api/quy-tac", r"/api/tg-lenh",
                       r"/api/job/[\w-]+/(mo|tiktok)", r"/api/bai-co-san")}
+# fen 11/12 "cấp full như máy chính", chọn "Toàn quyền như máy shop" + "Chỉ DESKTOP-0L5UJUJ": máy dùng chung fen tích 👑 Toàn quyền
+# (⇄ Dùng chung) được mở thêm các việc này trong CHUNG_CAM: 📊 Số bài (xem, chỉ tiêu, máy ↔ Telegram), cập nhật kho / 🔗 Link kho,
+# chip Kho Poly, quy tắc, bài có sẵn. Vẫn chỉ máy shop: quản lý dùng chung (mã thêm máy, bỏ máy), Telegram Remote, đăng nhập Claude,
+# tắt app, mở thư mục / Chrome / TikTok trên máy shop, tiện ích gửi kho.
+CHUNG_FULL_MO = {"GET": (r"/api/thong-ke", r"/api/poly-tt", r"/api/bai-co-san"),
+                 "POST": (r"/api/thong-ke", r"/api/goi-y", r"/api/poly-tt", r"/api/quy-tac", r"/api/bai-co-san")}
 CHUNG_TM = {}       # mã máy -> (lúc, [thư mục bài của máy đó]) để kiểm /file nhanh
+
+
+def chung_full(may):
+    """Máy dùng chung có 👑 Toàn quyền (fen 11/12): thấy / sửa / xoá bài mọi máy (cả bài quá 1 tuần), Vẫn dựng bài trùng,
+    đổi quy tắc, cập nhật kho, xem 📊 Số bài, Đăng TikTok dù máy con đang tạm dừng. Cờ "full" trong config chung_may."""
+    v = (CFG.get("chung_may") or {}).get(str(may or ""))
+    return isinstance(v, dict) and bool(v.get("full"))
 
 
 def chung_bai_cua(may, jid):
@@ -8799,6 +8812,8 @@ def chung_khong_xoa(jid):
 def chung_file_cua(may, pth):
     """/file trên cổng khách: chỉ file trong thư mục bài (jobs/<id>, thư mục slide) của bài máy đó làm."""
     f = os.path.normcase(os.path.realpath(pth or ""))
+    tat_ca = chung_full(may)           # máy toàn quyền: file của bài mọi máy
+    may = "*" if tat_ca else may
     c = CHUNG_TM.get(may)
     if c and any(f == d or f.startswith(d + os.sep) for d in c[1]):
         return True
@@ -8806,7 +8821,7 @@ def chung_file_cua(may, pth):
         ds = []
         for jid in (sorted(os.listdir(JOBS), reverse=True)[:400] if os.path.isdir(JOBS) else []):
             j = read_json(os.path.join(JOBS, jid, "job.json"))
-            if j and (j.get("khach") or {}).get("id") == may:
+            if j and (tat_ca or (j.get("khach") or {}).get("id") == may):
                 ds.append(os.path.normcase(os.path.realpath(os.path.join(JOBS, jid))))
                 if j.get("thu_muc_bai"):
                     ds.append(os.path.normcase(os.path.realpath(j["thu_muc_bai"])))
@@ -8917,7 +8932,7 @@ def chung_tt():
     uiv = str(ui_ban())
     # ui_moi: máy con đang mở app bản giao diện mới nhất chưa (None = chưa thấy máy đó mở app từ lúc máy shop mở app)
     ds = [{"id": k, "ten": v.get("ten") or "Máy khác", "t": v.get("t"), "lan": CHUNG["lan"].get(k), "tg": str(v.get("tg") or ""),
-           "ui_moi": (CHUNG["ui"].get(k) == uiv) if CHUNG["ui"].get(k) else None}
+           "ui_moi": (CHUNG["ui"].get(k) == uiv) if CHUNG["ui"].get(k) else None, "full": bool(v.get("full"))}
           for k, v in (CFG.get("chung_may") or {}).items() if isinstance(v, dict)]
     return {"bat": bool(CFG.get("chung_bat")), "url": CHUNG["url"] if song else "", "chay": song and bool(CHUNG["url"]),
             "dang": CHUNG["dang"], "loi": CHUNG["loi"], "ma": ma, "ma_con": max(0, int(CHUNG_MA_HAN - (now() - CHUNG["ma_luc"]))) if ma else 0,
@@ -9058,6 +9073,17 @@ def chung_cai(data=None):
             ok_ds = {str(x["id"]) for x in chung_nguoi()}
             ds[mid] = dict(ds[mid], tg=int(uid) if uid and str(uid) in ok_ds else None)
             save_cfg_keys({"chung_may": ds})
+    if isinstance(data.get("full"), dict) and data["full"].get("may"):    # fen 11/12: 👑 Toàn quyền như máy shop cho 1 máy
+        ds = dict(CFG.get("chung_may") or {})
+        mid = str(data["full"]["may"])
+        if mid in ds and isinstance(ds[mid], dict):
+            bat = bool(data["full"].get("bat"))
+            ds[mid] = dict(ds[mid], full=bat)
+            if not bat:
+                ds[mid].pop("full", None)
+            save_cfg_keys({"chung_may": ds})
+            CHUNG_TM.pop("*", None)
+            log("dung chung: may %s %s toan quyen" % (ds[mid].get("ten") or mid, "BAT" if bat else "tat"))
     if data.get("bo"):
         ds = dict(CFG.get("chung_may") or {})
         m = ds.pop(str(data["bo"]), None)
@@ -9401,10 +9427,11 @@ def tiktok_khach_dung():
 def tiktok_ve(jid, may):
     """Vé cho tiện ích trên máy khác đọc bài jid của máy may (bấm đúp trong 5 giây dùng lại vé vừa cấp)."""
     import secrets
-    if tiktok_khach_dung():
+    full = chung_full((may or {}).get("id"))
+    if tiktok_khach_dung() and not full:
         raise ValueError(TIKTOK_KHACH_DUNG)
     job = load_job(jid)
-    if not job or (job.get("khach") or {}).get("id") != (may or {}).get("id"):
+    if not job or (not full and (job.get("khach") or {}).get("id") != (may or {}).get("id")):
         raise ValueError("Không thấy bài (bài của máy khác)")
     if not list_slides(job.get("thu_muc_bai")):
         raise ValueError("Bài chưa có slide")
@@ -11263,6 +11290,11 @@ class H(BaseHTTPRequestHandler):
         """Mã máy dùng chung đang gọi (cổng khách), None = máy shop."""
         return (self.khach or {}).get("id")
 
+    def xem(self):
+        """Lọc bài / quyền như máy shop: None = máy shop hoặc máy dùng chung 👑 Toàn quyền (fen 11/12), không thì mã máy."""
+        m = self.may()
+        return None if (m and chung_full(m)) else m
+
     server_version = "PolyDungBai/1.0"
 
     def log_message(self, *a):
@@ -11369,7 +11401,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/bai-co-san":
                 return self.send(200, {"bai": bai_co_san()})
             if u.path == "/api/lich-su-brief":
-                return self.send(200, lich_su_brief(self.may()))
+                return self.send(200, lich_su_brief(self.xem()))
             if u.path == "/api/tiktok-cai":
                 return self.send(200, tiktok_cai())
             if u.path == "/api/model-cai":
@@ -11422,7 +11454,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/thong-ke":
                 return self.send(200, thong_ke_bai())
             if u.path == "/api/goi-y":      # máy dùng chung: chỉ xem bản kho máy shop cập nhật (fen 15/11 13h31)
-                return self.send(200, goi_y_khach() if self.may() else goi_y_doc())
+                return self.send(200, goi_y_khach() if self.xem() else goi_y_doc())
             if u.path == "/api/story-mau":
                 return self.send(200, story_mau_cai({}, self.may()))
             m = re.fullmatch(r"/api/story-mau/tep/([\w-]+)/([\w.-]+)", u.path)
@@ -11458,10 +11490,11 @@ class H(BaseHTTPRequestHandler):
                 # "ui": ban giao dien hien tai, trang tu tai lai khi doi (fen khoi phai dong mo app)
                 uiv = ui_ban()
                 ds = list_jobs()
-                if self.may():           # máy dùng chung: chỉ bài máy đó làm; máy shop thấy hết
+                if self.xem():           # máy dùng chung: chỉ bài máy đó làm; máy shop (và máy 👑 Toàn quyền) thấy hết
                     ds = [j for j in ds if (j.get("khach") or {}).get("id") == self.may()]
                 return self.send(200, {"jobs": ds, "ui": uiv, "ep_ui": CHUNG["ep_ui"], "han_muc": han_muc_tt(), "dung": _dung_tuan_gon(),
-                                       "tiktok_dung": tiktok_khach_dung(),
+                                       "tiktok_dung": tiktok_khach_dung() and not (self.may() and not self.xem()),
+                                       "full": bool(self.may() and not self.xem()),
                                        "remote": {"bat": bool(CFG.get("tg_lenh")), "noi": tgl_noi(), "loi": bool(tgl_trang_thai()["loi"])},
                                        "chung": {"bat": bool(CFG.get("chung_bat")), "chay": bool(CHUNG["url"]) and _cf_song(), "loi": bool(CHUNG["loi"])}})
             m = re.fullmatch(r"/api/job/([\w-]+)", u.path)
@@ -11469,7 +11502,7 @@ class H(BaseHTTPRequestHandler):
                 v = job_view(m.group(1), int((q.get("since") or ["0"])[0]))
                 if v:     # bài trùng (fen 21/11): máy dùng chung không thấy bài máy khác, chỉ biết có trùng
                     tr = trung_cua(m.group(1))
-                    v["trung"] = tr if not self.may() else [{"cung_may": x["cung_may"], "kieu": x["kieu"],
+                    v["trung"] = tr if not self.xem() else [{"cung_may": x["cung_may"], "kieu": x["kieu"],
                                                               **({"id": x["id"], "td": x["td"], "t": x["t"]} if x["cung_may"] else {})} for x in tr]
                 return self.send(200 if v else 404, v or {"err": "không thấy bài"})
             if u.path == "/file":
@@ -11568,7 +11601,7 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/api/poly-tt":
                 return self.send(200, poly_tt(data))
             if u.path == "/api/nen-log":          # nén log bài cũ ngay (bình thường tự chạy mỗi ngày); {ngay}: bài xong quá mấy ngày
-                if self.may():
+                if self.xem():
                     raise ValueError("Chỉ máy shop")
                 ngay = data.get("ngay")
                 ngay = NEN_LOG_NGAY if not isinstance(ngay, (int, float)) or ngay < 0 else ngay
@@ -11620,7 +11653,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, danh_dau_dang(m.group(1), data))
             m = re.fullmatch(r"/api/job/([\w-]+)/hen", u.path)
             if m:
-                return self.send(200, hen_job(m.group(1), data, admin=not self.may()))
+                return self.send(200, hen_job(m.group(1), data, admin=not self.xem()))
             m = re.fullmatch(r"/api/job/([\w-]+)/kenh", u.path)
             if m:
                 return self.send(200, doi_kenh(m.group(1), data))
@@ -11694,10 +11727,10 @@ class HK(H):
         p0 = urlparse(self.path).path
         if self.headers.get("X-Poly-Ve") is not None or (origin or "").startswith("chrome-extension://"):
             # tiện ích Poly TikTok trên máy khác (fen 14/11): chỉ có vé mới vào, chỉ đọc / báo đúng bài của vé
-            if tiktok_khach_dung():          # fen 11/12: tạm dừng Đăng TikTok trên máy con -> vé đang có cũng thôi dùng
+            v = tiktok_ve_tim(self.headers.get("X-Poly-Ve") or "")
+            if tiktok_khach_dung() and not (v and chung_full(v["may"])):   # fen 11/12: tạm dừng Đăng TikTok trên máy con -> vé đang có cũng thôi dùng
                 self.send(403, {"err": TIKTOK_KHACH_DUNG})
                 return False
-            v = tiktok_ve_tim(self.headers.get("X-Poly-Ve") or "")
             if not v:
                 self.send(401, {"err": "Vé đăng TikTok hết hạn hoặc máy chủ vừa khởi động lại: trong app bấm lại Đăng TikTok (web)"})
                 return False
@@ -11728,14 +11761,16 @@ class HK(H):
         CHUNG["lan"][m["id"]] = now()
         if self.headers.get("X-Poly-Ui"):
             CHUNG["ui"][m["id"]] = str(self.headers.get("X-Poly-Ui"))[:20]
-        if any(re.fullmatch(r, p) for r in CHUNG_CAM.get(self.command, ())):
+        full = chung_full(m["id"])
+        if any(re.fullmatch(r, p) for r in CHUNG_CAM.get(self.command, ())) \
+                and not (full and any(re.fullmatch(r, p) for r in CHUNG_FULL_MO.get(self.command, ()))):
             self.send(403, {"err": "Việc này mở trên chính máy shop (máy này không thấy): làm trên máy shop"})
             return False
         mj = re.fullmatch(r"/api/(?:job|tiktok)/([\w-]+)(?:/.*)?", p)
-        if mj and not chung_bai_cua(m["id"], mj.group(1)):
+        if mj and not full and not chung_bai_cua(m["id"], mj.group(1)):
             self.send(404, {"err": "Không thấy bài (bài của máy khác)"})
             return False
-        if mj and self.command == "POST" and p == "/api/job/%s/xoa" % mj.group(1):
+        if mj and not full and self.command == "POST" and p == "/api/job/%s/xoa" % mj.group(1):
             ly = chung_khong_xoa(mj.group(1))
             if ly:
                 log("may %s xoa bai %s: chan (qua han xoa)" % (m.get("ten") or m["id"], mj.group(1)))
@@ -11753,8 +11788,9 @@ class HK(H):
         q = parse_qs(u.query)
         try:
             if u.path == "/api/chung/toi":
+                full = chung_full(self.khach["id"])
                 return self.send(200, {"khach": True, "ten": self.khach["ten"], "id": self.khach["id"], "ti_ban": tien_ich_ban(),
-                                       "tiktok_dung": tiktok_khach_dung()})
+                                       "tiktok_dung": tiktok_khach_dung() and not full, "full": full})
             m = re.fullmatch(r"/api/tiktok/([\w-]+)", u.path)
             if m:      # ảnh slide lấy qua đường nối của máy này (máy khác không gọi được 127.0.0.1 của máy shop)
                 return self.send(200, tiktok_data(m.group(1), (CHUNG["url"] or "https://" + (self.headers.get("Host") or "")).rstrip("/")))

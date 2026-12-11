@@ -293,6 +293,11 @@ LÀM 1 BÀI
   Mỗi lần bấm app cấp cho tiện ích máy đó 1 vé 12 giờ chỉ đọc đúng bài đó (máy shop khởi động lại thì bấm lại Đăng TikTok).
   (11/12) Tạm dừng / bật lại: máy shop mở ⇄ Dùng chung, bỏ / tích ô "Máy dùng chung được bấm Đăng TikTok (web)". Đang tạm dừng thì nút trên
   máy con mờ ("Đăng TikTok: fen tạm dừng"), vé đang mở cũng thôi dùng; máy con vẫn 📩 Gửi Telegram / ⬇ Tải slide để đăng bằng điện thoại.
+  (11/12) 👑 TOÀN QUYỀN cho 1 máy: máy shop mở ⇄ Dùng chung, tích ô "👑 Toàn quyền" ở dòng máy đó (đang bật: DESKTOP-0L5UJUJ).
+  Máy đó dùng như máy shop: thấy / sửa / xoá bài mọi máy (cả bài quá 1 tuần, có hàng "Máy" để lọc), ▶️ Vẫn dựng bài trùng, 📏 ghi quy tắc,
+  📊 Số bài, 🔄 Cập nhật kho / 🔗 Link kho, chip Kho Poly, Đăng TikTok dù máy con đang tạm dừng. Vẫn chỉ máy shop: ⇄ Dùng chung (mã thêm
+  máy, bỏ máy), Remote Telegram, đăng nhập Claude, mở thư mục / Chrome trên máy shop. Bỏ tích là máy đó về như máy con thường
+  (app máy đó tự tải lại khi rảnh). Chip tên trên máy đó ghi "👤 tên máy · 👑 toàn quyền".
   Chỉ thêm máy của người mình tin; không dùng nữa thì bấm Bỏ. Có máy mới vào, bot Remote báo trong Telegram.
   RIÊNG TỪNG MÁY (12/11): máy khác chỉ thấy bài, nháp, lịch sử brief của chính máy đó; máy shop (admin) thấy và quản lý hết
   (danh sách bài có hàng "Máy: Tất cả / Máy shop / 👤 tên máy" để lọc). Theme: mỗi máy có theme riêng tự thêm / nhân bản,

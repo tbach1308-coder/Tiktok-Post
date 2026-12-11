@@ -82,7 +82,7 @@ a{color:var(--gl)}
 .chip .dot{width:7px;height:7px}
 @media (max-width:1365px){.top .chip .tk{display:none}}
 .chip.tgc{cursor:pointer;margin-right:0;font-family:inherit}
-body.khach #bPoly{display:none}
+body.khach:not(.full) #bPoly{display:none}
 .chip.tgc:hover{border-color:var(--g);color:var(--tx)}
 .chip.hcc{cursor:pointer;font-family:inherit}
 .chip.hcc:hover{border-color:var(--g);color:var(--tx)}
@@ -216,7 +216,7 @@ select.tkin{width:auto}.tkin:focus{outline:none;border-color:var(--g)}
 .tkkieu button:hover{outline:2px solid var(--g)}.tkkieu span{font-size:18px;line-height:1.2;text-align:center;max-width:100%}.tkkieu i{font-style:normal;font-size:10px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.35);border-radius:4px;padding:0 5px}
 .side .new .thbtn{width:100%;margin-top:8px;padding:7px 4px}
 .side .new .thbtn.on{border-color:#8b5cf6;background:#241a3d;color:#e3d8ff}
-.side .new .row3 .thbtn{margin-top:0}.side .new .row3{margin-top:8px}body.khach .side .new .row3{grid-template-columns:1fr}body.khach .tkbtn{display:none}
+.side .new .row3 .thbtn{margin-top:0}.side .new .row3{margin-top:8px}body.khach:not(.full) .side .new .row3{grid-template-columns:1fr}body.khach:not(.full) .tkbtn{display:none}
 .side .new .tkbtn.on{border-color:var(--g);background:var(--gsoft, rgba(46,160,90,.16));color:var(--gl)}
 /* 💬 Hỏi app (fen 15/11 11h51 "thêm chat bot để hỏi"): nút tròn góc dưới phải + khung chat */
 /* fen 15/11 12h17 "chat box đâu" (nút tròn góc dưới bị khuất): thành chip xanh "💬 Hỏi app" đầu thanh trên cùng, khung mở ngay dưới */
@@ -641,9 +641,9 @@ select.in.msel option{background:var(--panel);color:var(--tx)}
 .post .stc{color:var(--o)}
 .okc{color:var(--gl)}
 /* dùng chung (fen 12/11 "máy khác vẫn sài được full chức năng"): chỉ ẩn nút mở cửa sổ / thư mục / Chrome trên chính máy shop */
-.chikhach{display:none}body.khach .chikhach{display:inline}
+.chikhach{display:none}body.khach .chikhach{display:inline}.chfull{display:inline-flex;gap:4px;align-items:center;font-size:12px;cursor:pointer;white-space:nowrap}
 /* fen 13/11 14h49 "kho này máy con không cần hiện": ô 📦 Kho Polysto chỉ máy shop */
-body.khach #bChung,body.khach #bOpen,body.khach #bCoSan,body.khach .thdb,body.khach #thKcd,body.khach .khor{display:none!important}
+body.khach #bChung,body.khach #bOpen,body.khach:not(.full) #bCoSan,body.khach .thdb,body.khach #thKcd,body.khach .khor{display:none!important}
 .thkch{margin:22px 0 2px;font-size:16px}.thkch span{font-size:12.5px;color:var(--mut);font-weight:500}
 .thg>.pnote{grid-column:1/-1;margin:0}.thpage #thG>.pnote{font-size:12.5px;color:var(--mut)}
 #thKcG .thg{margin-top:8px}.thmuah{margin:18px 0 0;font-size:13px;font-weight:700;display:flex;align-items:baseline;gap:8px}.thmuah small{font-weight:500;color:var(--mut);font-size:11.5px}.thmuah .n{margin-left:auto;font-size:11px;color:var(--dim);font-weight:600}.thmuah+.thg{margin-top:8px}.thbat{color:var(--o, #f0a020);font-size:12.5px;font-weight:600;border:1px dashed currentColor;border-radius:99px;padding:3px 10px}
@@ -825,6 +825,10 @@ const KENH = {laptop:{ten:'Laptop', handle:'@polystorelaptop', ic:'💻',
                 ph:{ten:'VD: Tầm 10 triệu mua iPad gì?', brief:'Bìa: TẦM 10 TRIỆU MUA iPAD GÌ?\nPhụ đề: ở Poly\n\nSlide 2: iPad Air 4 64GB · Sky Blue · 7.700.000đ ...\nSlide 3: ...\n\nSlide cuối: Bạn mua iPad để học hay vẽ? Comment, Poly tư vấn 👇', note:'VD: slide 2 dùng ảnh máy thật fen gửi; màu ghi tiếng Anh'}}};
 // mở qua link dùng chung (không phải 127.0.0.1 / localhost của máy shop): giao diện khách, ẩn việc chỉ máy shop làm
 const KHACH = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+// fen 11/12 "cấp full như máy chính": máy dùng chung fen tích 👑 Toàn quyền (⇄ Dùng chung trên máy shop) dùng như máy shop:
+// thấy / sửa / xoá bài mọi máy, quy tắc, 📊 Số bài, cập nhật kho, Đăng TikTok khi máy con tạm dừng. Mở thư mục / Chrome trên máy shop vẫn không.
+let FULL = false;
+const LA_CON = () => KHACH && !FULL;      // máy dùng chung thường (không toàn quyền)
 if (KHACH) document.body.classList.add('khach');
 const ST = {'dang-chay':'Đang chạy', 'xong':'Xong', 'loi':'Lỗi', 'dung':'Đã dừng', 'moi':'Mới', 'hen':'Đã hẹn'};
 const S = {view:'new', jobId:null, jobs:[], jobsH:'', since:0, events:[], data:null, timer:null, fail:0,
@@ -928,7 +932,7 @@ async function danhDauDang(id, bo){
 // fen 8/12 17h43 "giới hạn thời gian xóa file bài viết là 1 tuần" (chỉ máy con): máy dùng chung chỉ xoá được bài làm trong 7 ngày
 // (bài hẹn dựng chưa chạy vẫn xoá được); máy shop xoá như cũ. Máy shop chặn lại lần nữa (chung_khong_xoa).
 const XOA_KHACH_NGAY = 7;
-const xoaKhoa = j => KHACH && !!j && j.status !== 'hen' && !!j.created && Date.now() / 1000 - j.created > XOA_KHACH_NGAY * 86400;
+const xoaKhoa = j => LA_CON() && !!j && j.status !== 'hen' && !!j.created && Date.now() / 1000 - j.created > XOA_KHACH_NGAY * 86400;
 const XOA_KHOA_CHU = 'Bài làm quá 1 tuần, máy này không xoá được (giữ cho sổ bài chống trùng). Cần xoá thì nhờ fen xoá trên máy shop.';
 // nút 🗑 trên từng dòng cột trái (fen 29/10 18h24 "cho nút xóa ở mấy tab này")
 async function xoaBai(id){
@@ -1193,12 +1197,12 @@ function quyTac(){
   if ($('#qtBox')) return;
   const m = document.createElement('div'); m.className = 'modal on';
   m.innerHTML = `<div class="mbox qtbox" id="qtBox"><h3>Quy tắc</h3>
-    ${KHACH ? '<p class="pnote">Quy tắc dùng chung cho cả shop, <b>chỉ máy shop thêm / sửa được</b>. Máy này xem được quy tắc mới nhất ở dưới; muốn thêm quy tắc thì nhắn fen.</p>' : '<p class="pnote">Ghi quy tắc mới cho mọi bài sau. Claude ghi vào đúng file luật (file quy tắc, sổ thiết kế, plugin dựng bài, lệnh viết brief của app), không sửa bài nào. Muốn sửa luôn 1 bài thì dùng ô "Sửa chung / nhắc quy tắc" trong bài đó.</p>'}
+    ${LA_CON() ? '<p class="pnote">Quy tắc dùng chung cho cả shop, <b>chỉ máy shop thêm / sửa được</b>. Máy này xem được quy tắc mới nhất ở dưới; muốn thêm quy tắc thì nhắn fen.</p>' : '<p class="pnote">Ghi quy tắc mới cho mọi bài sau. Claude ghi vào đúng file luật (file quy tắc, sổ thiết kế, plugin dựng bài, lệnh viết brief của app), không sửa bài nào. Muốn sửa luôn 1 bài thì dùng ô "Sửa chung / nhắc quy tắc" trong bài đó.</p>'}
     <div class="kseg qtpv">${Object.entries(QT_PV).map(([k, t]) => `<button data-pv="${k}" class="${QT.pv === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <textarea class="in" id="qtText" placeholder="vd: slide cuối bỏ dòng &quot;Comment kèm ngân sách, Poly chọn máy 👇&quot;; bìa iPad ưu tiên ảnh máy chụp ở shop…">${esc(QT.text)}</textarea>
     <div class="drop qtdrop" id="qtDrop"><div class="hint">Ảnh minh hoạ (không bắt buộc): dán ${phimDan()}, kéo thả hoặc <a href="#" id="qtPick">chọn file</a>.</div></div><input type="file" id="qtFile" accept="image/*" multiple hidden>
     <p class="err" id="qtErr"></p>
-    <div class="acts"><button class="btn" id="qtDong">Đóng</button>${KHACH ? '' : '<button class="btn pri" id="qtGhi">Ghi quy tắc</button>'}</div>
+    <div class="acts"><button class="btn" id="qtDong">Đóng</button>${LA_CON() ? '' : '<button class="btn pri" id="qtGhi">Ghi quy tắc</button>'}</div>
     <div class="qtds" id="qtDs"></div></div>`;
   document.body.appendChild(m);
   const dong = () => m.remove();
@@ -1208,7 +1212,7 @@ function quyTac(){
   t.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); qtGhi(); } };
   setupPick($('#qtFile'), $('#qtPick'), QT.anh, $('#qtDrop')); renderThumbs($('#qtDrop'), QT.anh);
   // fen 13/11 15h14 "chỉ có máy admin mới có quyền thay đổi": máy dùng chung chỉ xem quy tắc
-  if (KHACH) { m.querySelectorAll('.qtpv, #qtText, #qtDrop').forEach(x => x.remove()); qtTai(); return; }
+  if (LA_CON()) { m.querySelectorAll('.qtpv, #qtText, #qtDrop').forEach(x => x.remove()); qtTai(); return; }
   $('#qtGhi').onclick = qtGhi;
   t.focus(); qtTai();
 }
@@ -1316,6 +1320,7 @@ async function loadJobs(){
     if (KHACH) {
       if (S.epUi == null) S.epUi = j.ep_ui || 0;
       else if ((j.ep_ui || 0) > S.epUi) { S.epUi = j.ep_ui; if (j.ui && S.ui && j.ui !== S.ui) S.choTai = true; }
+      if ('full' in j && !!j.full !== FULL) S.choTai = true;      // fen vừa bật / tắt 👑 Toàn quyền cho máy này: tải lại khi rảnh
       if (S.choTai && canReload()) { taiLaiUi(); return; }
       // fen 11/12: máy shop vừa tạm dừng / bật lại Đăng TikTok trên máy con -> nút trong bài đang mở đổi theo, không cần tải lại
       if (S.khach && 'tiktok_dung' in j && !!S.khach.tiktok_dung !== !!j.tiktok_dung) { S.khach.tiktok_dung = !!j.tiktok_dung; }
@@ -1353,7 +1358,7 @@ function canReload(){
 function thuHang(j){ const ds = (S.jobs || []).filter(x => x.status === 'hen' && !x.cho_admin && (x.hen_luc || 0) <= nowS()).sort((a, b) => (a.hen_luc || 0) - (b.hen_luc || 0)); const i = ds.findIndex(x => x.id === j.id); return i < 0 ? 0 : i + 1; }
 function jobLine(j){
   if (j.status === 'dang-chay') { const s = nowS() - (j.started || j.created); return 'Đang chạy · ' + (s < 60 ? 'vừa bắt đầu' : Math.floor(s/60) + ' phút'); }
-  if (j.status === 'hen' && j.cho_admin) return KHACH ? 'Bài trùng, chờ fen xử lý' : 'Bài trùng, chờ fen bấm Vẫn dựng / Huỷ';
+  if (j.status === 'hen' && j.cho_admin) return LA_CON() ? 'Bài trùng, chờ fen xử lý' : 'Bài trùng, chờ fen bấm Vẫn dựng / Huỷ';
   if (j.status === 'hen' && j.xep_hang) { const n = thuHang(j); return 'Xếp hàng' + (n ? ' thứ ' + n : '') + ', chờ bài trước xong'; }
   if (j.status === 'hen') return (j.hen_luc && j.hen_luc <= nowS() ? 'Tới giờ, chờ lượt · ' : 'Hẹn ') + (j.hen_luc ? henTxt(j.hen_luc) : '');
   const t = j.ended || j.started || j.created;
@@ -1387,7 +1392,7 @@ function renderJobs(){
   const nhom = {lam: [], cho: [], nhap: dsNhap(), dang: []};
   // fen 12/11 19h37 "app gốc quản lý và xem dc bài làm của máy khác": máy shop lọc bài theo máy
   // 15/11: gộp máy theo tên (1 máy vào lại dùng chung có mã mới vẫn là 1 dòng), khoá như trang 📊 Số bài
-  const dsMay = KHACH ? [] : [...new Map(S.jobs.filter(j => j.khach && j.khach.id).map(j => [mayKhoa(j.khach.ten), j.khach.ten || 'Máy khác'])).entries()];
+  const dsMay = LA_CON() ? [] : [...new Map(S.jobs.filter(j => j.khach && j.khach.id).map(j => [mayKhoa(j.khach.ten), j.khach.ten || 'Máy khác'])).entries()];
   if (S.sbMay && S.sbMay !== 'chu' && !dsMay.some(([k]) => k === S.sbMay)) S.sbMay = 'chu';
   const theoMay = j => !S.sbMay || (S.sbMay === 'chu' ? !j.khach : !!j.khach && mayKhoa(j.khach.ten) === S.sbMay);
   S.jobs.filter(theoMay).forEach(j => nhom[nhomBai(j)].push(j));
@@ -1615,7 +1620,7 @@ async function vietBrief(){
   const bcu = (f.brief || '').trim(), may = (f.briefMay || '').trim();
   b.disabled = true; b.textContent = 'Đang gửi…';
   try {
-    const r = await api('/api/viet-brief', {kenh: f.kenh, chu_de: f.chude, ngay_dang: (f.ngay || '').trim(), ghi_chu: f.note || '', brief: f.brief || '', kho: KHACH ? '' : (f.kho || '').trim(), theme_canva: f.dung === 'canva' ? (f.theme || '') : '',
+    const r = await api('/api/viet-brief', {kenh: f.kenh, chu_de: f.chude, ngay_dang: (f.ngay || '').trim(), ghi_chu: f.note || '', brief: f.brief || '', kho: LA_CON() ? '' : (f.kho || '').trim(), theme_canva: f.dung === 'canva' ? (f.theme || '') : '',
       chu_de_cu: f.briefCd || '', brief_cua: !bcu ? '' : (may || /Đã viết brief/.test(f.briefNote || '') ? 'claude' : 'fen'), fen_sua: !!(bcu && may && bcu !== may)});
     f.briefJob = r.id; f.briefT = Date.now(); f.briefNote = ''; f.briefCdGui = f.chude; saveForm(f); pollBrief(f);
   } catch(e) { setH(st, `<span class="err">${esc(e.message)}</span>`); b.disabled = false; b.textContent = '✍ Viết brief'; }
@@ -1705,7 +1710,7 @@ async function guiChat(f){
   f.brief = $('#fBrief').value; f.chude = ($('#fChuDe').value || '').trim();
   f.chat = f.chat || []; f.chat.push({ai: false, text: tin || '(ảnh)', n_anh: anh.length || undefined, t: Date.now()}); o.value = '';
   f._chatAnh = []; veChatAnh(f);
-  try { const r = await api('/api/chat-brief', {kenh: f.kenh, chu_de: f.chude, brief: f.brief || '', kho: KHACH ? '' : (f.kho || '').trim(), theme_canva: f.dung === 'canva' ? (f.theme || '') : '', tin, anh, lich_su: f.chat.slice(-21, -1)});   // fen 9/11 "ghi nhớ trò chuyện để làm cho đúng": gửi 20 tin trước (trước 8)
+  try { const r = await api('/api/chat-brief', {kenh: f.kenh, chu_de: f.chude, brief: f.brief || '', kho: LA_CON() ? '' : (f.kho || '').trim(), theme_canva: f.dung === 'canva' ? (f.theme || '') : '', tin, anh, lich_su: f.chat.slice(-21, -1)});   // fen 9/11 "ghi nhớ trò chuyện để làm cho đúng": gửi 20 tin trước (trước 8)
     f.chatJob = r.id; f.chatT = Date.now(); saveForm(f); veChat(f); pollChat(f); }
   catch(e) { f.chat.push({ai: true, text: 'Chưa gửi được: ' + e.message, t: Date.now()}); saveForm(f); veChat(f); }
 }
@@ -1763,7 +1768,7 @@ function draft(){ const id = S.jobId; if (!S.drafts[id]) S.drafts[id] = {text:''
 async function openJob(id){
   try { history.replaceState(null, '', '#bai=' + id); } catch(e) {}
   stopPoll(); S.view = 'job'; S.jobId = id; S.since = 0; S.events = []; S.data = null; S.feedAll = false;
-  const jm = !KHACH && S.sbMay && S.jobs.find(x => x.id === id);      // bài đang mở không nằm trong máy đang lọc → chuyển sang máy của bài
+  const jm = !LA_CON() && S.sbMay && S.jobs.find(x => x.id === id);      // bài đang mở không nằm trong máy đang lọc → chuyển sang máy của bài
   if (jm) { const k = jm.khach ? mayKhoa(jm.khach.ten) : 'chu'; if (k !== S.sbMay) S.sbMay = k; }
   renderJobs();
   $('#main').innerHTML = `<div class="pad"><p class="lead">Đang mở…</p></div>`;
@@ -1860,12 +1865,12 @@ function updateJob(){
   const jb = [];
   const tr = d.trung || [];     // fen 21/11 13h01 "phát hiện giữa các app có bài trùng nhau là báo liền" (máy con không thấy bài máy khác)
   if (tr.length) jb.push(`<div class="banner trung"><p><b>⚠️ Bài trùng.</b> ${tr.map(x => x.td
-      ? `Trùng ${esc(x.kieu)} với <a href="#" data-motrung="${esc(x.id)}">«${esc(x.td)}»</a> (${x.cung_may ? (KHACH ? 'máy này' : 'cùng máy') : esc(x.may || 'máy khác')}${x.t ? ' · ' + esc(ago(x.t)) : ''}${x.da_dang ? ' · đã đăng' : ''})`
-      : `Trùng ${esc(x.kieu)} với 1 bài máy khác đã làm`).join('; ')}. ${KHACH ? 'Đã báo fen.' : 'Đã nhắn Telegram.'}${j.cho_admin ? '' : ' Chỉ báo, bài vẫn làm bình thường.'}${tr.some(x => x.cung_may && x.td) ? ' Bài gửi 2 lần thì huỷ 1 bài cho đỡ tốn lượt.' : ''}</p></div>`);
+      ? `Trùng ${esc(x.kieu)} với <a href="#" data-motrung="${esc(x.id)}">«${esc(x.td)}»</a> (${x.cung_may ? (LA_CON() ? 'máy này' : 'cùng máy') : esc(x.may || 'máy khác')}${x.t ? ' · ' + esc(ago(x.t)) : ''}${x.da_dang ? ' · đã đăng' : ''})`
+      : `Trùng ${esc(x.kieu)} với 1 bài máy khác đã làm`).join('; ')}. ${LA_CON() ? 'Đã báo fen.' : 'Đã nhắn Telegram.'}${j.cho_admin ? '' : ' Chỉ báo, bài vẫn làm bình thường.'}${tr.some(x => x.cung_may && x.td) ? ' Bài gửi 2 lần thì huỷ 1 bài cho đỡ tốn lượt.' : ''}</p></div>`);
   if (j.status === 'hen' && j.cho_admin) {    // fen 21/11 13h05: bài trùng giữ lại, chờ fen (máy shop) xử lý xong mới chạy
     const henSau = j.hen_luc && j.hen_luc > nowS() + 60;
-    jb.push(`<div class="banner trung"><p><b>⏸ Bài trùng: đang giữ, chưa dựng.</b> ${KHACH ? 'Đã báo fen. Fen xử lý trên máy shop xong thì bài tự chạy (hoặc fen huỷ). Muốn bỏ bài này thì bấm Huỷ.' : 'Xem bài trùng ở trên. Bấm <b>▶️ Vẫn dựng</b> thì bài ' + (henSau ? 'chạy đúng giờ hẹn ' + esc(henTxt(j.hen_luc)) : 'vào hàng dựng như thường') + ', hoặc Huỷ bài trùng.'}</p>
-      ${KHACH ? '' : '<button class="btn sm pri" data-trungok>▶️ Vẫn dựng</button>'}<button class="btn sm ghost" data-henhuy>Huỷ${KHACH ? '' : ' bài trùng'}</button></div>`);
+    jb.push(`<div class="banner trung"><p><b>⏸ Bài trùng: đang giữ, chưa dựng.</b> ${LA_CON() ? 'Đã báo fen. Fen xử lý trên máy shop xong thì bài tự chạy (hoặc fen huỷ). Muốn bỏ bài này thì bấm Huỷ.' : 'Xem bài trùng ở trên. Bấm <b>▶️ Vẫn dựng</b> thì bài ' + (henSau ? 'chạy đúng giờ hẹn ' + esc(henTxt(j.hen_luc)) : 'vào hàng dựng như thường') + ', hoặc Huỷ bài trùng.'}</p>
+      ${LA_CON() ? '' : '<button class="btn sm pri" data-trungok>▶️ Vẫn dựng</button>'}<button class="btn sm ghost" data-henhuy>Huỷ${LA_CON() ? '' : ' bài trùng'}</button></div>`);
     jb.push(`
       <div class="card henbrief"><div class="sec">Brief <span class="n">sửa được tới lúc bắt đầu dựng</span></div><textarea class="in" id="henBrief">${esc(j.brief || '')}</textarea><div class="acts"><button class="btn sm" data-henluu>Lưu brief</button></div></div>`);
   } else if (j.status === 'hen') {
@@ -2176,7 +2181,7 @@ function renderPost(){
   const busy = !!(S.dangGui && S.dangGui[j.id]) || !!j.sau_caption;
   const henD = j.hen_dang && !j.da_dang ? j.hen_dang : 0;
   // fen 11/12 16h28 "tạm dừng chức năng đăng tiktok tự động ở máy con": máy con thấy nút mờ + lý do, vẫn Gửi Telegram / Tải slide
-  const ttDung = KHACH && !!(S.khach && S.khach.tiktok_dung);
+  const ttDung = LA_CON() && !!(S.khach && S.khach.tiktok_dung);
   const nut = ttDung ? 'Đăng TikTok: fen tạm dừng' : j.sau_caption ? 'Đang viết caption…' : busy ? 'Đang chạy…' : (henD ? 'Mở TikTok để hẹn · ' + henTxt(henD) : 'Đăng TikTok (web)');
   // fen 14/11 20h58 "chỗ này lộn xộn quá sắp xếp lại": trạng thái mỗi việc 1 dòng riêng dưới cùng, nút chia nhóm (đăng / caption / thêm)
   const dong = [];
@@ -2285,7 +2290,7 @@ async function dang(b, ipad){   // ipad = true: Đăng TikTok (web, cả 2 kênh
   if (S.dangGui[id]) return;
   const gui = (S.data.da_gui || []).filter(x => x.kieu === (ipad ? 'tiktok' : 'telegram')).pop();
   if (gui && !confirm(ipad ? `Đã mở TikTok cho bài này lúc ${hm(gui.t)}. Mở lại?` : `Đã gửi Telegram ${gui.thieu ? gui.n + '/' + gui.tong + ' slide ' : ''}lúc ${hm(gui.t)}. Gửi lại cả bài?`)) return;
-  if (KHACH && ipad && S.khach && S.khach.tiktok_dung) return toast('Fen đang tạm dừng Đăng TikTok trên máy dùng chung. Bấm 📩 Gửi Telegram để đăng bằng điện thoại.', true);
+  if (LA_CON() && ipad && S.khach && S.khach.tiktok_dung) return toast('Fen đang tạm dừng Đăng TikTok trên máy dùng chung. Bấm 📩 Gửi Telegram để đăng bằng điện thoại.', true);
   if (KHACH && ipad) return dangKhach(b, j);
   S.dangGui[id] = true;                                     // khoá TRƯỚC khi lưu caption: bấm đúp không ra 2 lần gửi
   b.disabled = true; b.textContent = ipad ? 'Đang mở…' : 'Đang gửi…';
@@ -2446,7 +2451,7 @@ const TT_BAI = {xong: 'Đã dựng', 'dang-chay': 'Đang dựng', hen: 'Đã h�
 function ngayGio(t){ if (!t) return ''; const d = new Date(t * 1000); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hm(t); }
 async function lsDialog(){
   const m = document.createElement('div'); m.className = 'modal on';
-  m.innerHTML = `<div class="mbox wide"><h3 class="lshd">Lịch sử brief${KHACH ? '' : '<button class="btn ghost sm" id="lsCoSan" title="Mở bài đã dựng trong thư mục Laptop / iPad (kể cả bài làm ngoài app) để gửi Telegram, đăng TikTok hoặc sửa">📂 Mở bài có sẵn</button>'}</h3>
+  m.innerHTML = `<div class="mbox wide"><h3 class="lshd">Lịch sử brief${LA_CON() ? '' : '<button class="btn ghost sm" id="lsCoSan" title="Mở bài đã dựng trong thư mục Laptop / iPad (kể cả bài làm ngoài app) để gửi Telegram, đăng TikTok hoặc sửa">📂 Mở bài có sẵn</button>'}</h3>
     <p class="pnote">Brief của mọi bài đã chạy, các lần bấm Viết brief (cả lần báo trùng) và nháp đã bỏ. Bấm 1 dòng để xem; Dùng lại = mở thành nháp mới, nháp đang gõ vẫn giữ.</p>
     <div class="lsbar"><div class="chips" id="lsK"></div><input class="in" id="lsQ" placeholder="Tìm chữ trong brief…"></div>
     <div class="cslist" id="lsL"><p class="pnote">Đang tải…</p></div>
@@ -2526,7 +2531,7 @@ function plVe(st){
   clearTimeout(S._plT); if (st.tt === 'dang') S._plT = setTimeout(function cho(){ if (duocHoi('pl')) plChip(); else S._plT = setTimeout(cho, 3000); }, 3000);
 }
 async function plChip(kiem){
-  if (KHACH) return;
+  if (LA_CON()) return;
   let st; try { st = await api('/api/poly-tt', kiem ? {kiem: true} : undefined); }
   catch(e) { if (kiem && e.message.startsWith('CHON_HS|')) { toast(e.message.slice(8), true); try { S.gy = await api('/api/goi-y'); } catch(_) {} document.querySelectorAll('.modal').forEach(m => m.remove()); khoLinkDialog(); }
     else if (kiem) toast(e.message, true); return; }
@@ -2571,7 +2576,9 @@ async function khoiDong(){
     if (vao) { history.replaceState(null, '', location.pathname); try { await api('/api/chung/vao', {token: vao}); } catch(e) {} }
     try { S.khach = await api('/api/chung/toi'); }
     catch(e) { if (e.status === 401) { manVao(); return false; } setH($('#hc'), '<span class="dot err"></span><span>Không vào được app máy shop</span>'); return false; }
-    const k = $('#khc'); k.hidden = false; k.textContent = '👤 ' + (S.khach.ten || 'Máy khác');
+    FULL = !!S.khach.full; document.body.classList.toggle('full', FULL);
+    if (FULL) S.sbMay = mayKhoa(S.khach.ten);       // máy toàn quyền thấy bài mọi máy: mặc định lọc bài máy này (như máy shop mặc định Máy shop)
+    const k = $('#khc'); k.hidden = false; k.textContent = '👤 ' + (S.khach.ten || 'Máy khác') + (FULL ? ' · 👑 toàn quyền' : '');
   }
   health(); tgChip(); cvChip(); qtTai(); return true;
 }
@@ -2624,6 +2631,7 @@ function chungDlg(){
         : `<div class="acts" style="justify-content:flex-start"><button class="btn sm pri" id="chMa">＋ Thêm máy (lấy mã)</button></div>`;
       h += (r.may || []).length ? `<div style="margin-top:8px"><b>Máy đang dùng chung</b>${r.may.map(x => `<div class="chmay"><div><button class="chten" data-xemmay="${esc(x.id)}" title="Xem máy này đang làm gì: bản nháp đang viết, bài đang làm, bài gần đây">👤 ${esc(x.ten)} ›</button><small>vào ${x.t ? (d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'))(new Date(x.t * 1000)) : ''}${x.lan ? ' · dùng gần nhất ' + hm(x.lan) : ''}${x.ui_moi === true ? ' · <span class="okc">✓ bản mới</span>' : x.ui_moi === false ? ' · <span class="stc">⏳ bản cũ</span>' : ''}</small></div>
           <select class="in chtg" data-tg="${esc(x.id)}" title="Bài máy này làm xong / bấm Gửi Telegram thì bot gửi riêng cho người này"><option value="">📩 Không gửi Telegram</option>${(r.nguoi || []).map(n => `<option value="${esc(n.id)}"${String(x.tg) === String(n.id) ? ' selected' : ''}>📩 ${esc(n.ten)}</option>`).join('')}</select>
+          <label class="chfull" title="Toàn quyền như máy shop: thấy / sửa / xoá bài mọi máy (cả bài quá 1 tuần), Vẫn dựng bài trùng, quy tắc, 📊 Số bài, cập nhật kho, Đăng TikTok khi máy con tạm dừng. Mở thư mục / Chrome trên máy shop, quản lý dùng chung, Remote vẫn chỉ máy shop."><input type="checkbox" data-full="${esc(x.id)}"${x.full ? ' checked' : ''}> 👑 Toàn quyền</label>
           <button class="btn sm ghost" data-bo="${esc(x.id)}">Bỏ</button></div>`).join('')}
           <p class="pnote">📩 = bài máy đó làm thì bot gửi riêng cho ai (người đó bấm Start bot 1 lần mới hiện trong danh sách).</p>
           <label style="display:flex;gap:6px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="chTiktok"${r.tiktok_khach === false ? '' : ' checked'}> Máy dùng chung được bấm Đăng TikTok (web)</label>
@@ -2639,6 +2647,7 @@ function chungDlg(){
     on('chMa', () => gui({ma_moi: true})); on('chThu', () => gui({bat: true}));
     on('chCapNhat', async () => { await gui({cap_nhat: true}); toast('Đã gửi: máy con đang mở app sẽ tự tải bản mới'); });
     m.querySelectorAll('[data-tg]').forEach(b => b.onchange = () => gui({tg: {may: b.dataset.tg, nguoi: b.value}}));
+    m.querySelectorAll('[data-full]').forEach(b => b.onchange = async () => { await gui({full: {may: b.dataset.full, bat: b.checked}}); toast(b.checked ? '👑 Đã cho máy này toàn quyền như máy shop (máy đó tự tải lại app khi rảnh)' : 'Đã bỏ toàn quyền: máy này về như máy con thường'); });
     const tt = $('#chTiktok'); if (tt) tt.onchange = async () => { await gui({tiktok_khach: tt.checked}); toast(tt.checked ? 'Đã bật lại Đăng TikTok trên máy dùng chung' : 'Đã tạm dừng Đăng TikTok trên máy dùng chung'); };
     m.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { if (confirm('Bỏ máy này khỏi dùng chung? Máy đó phải nhập mã mới mới vào lại được.')) gui({bo: b.dataset.bo}); });
     m.querySelectorAll('[data-xemmay]').forEach(b => b.onclick = () => { dong(); mayXem(b.dataset.xemmay); });
@@ -2697,7 +2706,7 @@ const TK_KHOANG = [['hom', 'Hôm nay'], ['tuan', '7 ngày'], ['thang', 'Tháng n
 const mayKhoa = ten => 't:' + String(ten || 'Máy khác').normalize('NFC').replace(/\u2019/g, "'").toLowerCase().replace(/\s+/g, ' ').trim();
 function tkNgay(t){ const d = new Date(t * 1000); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 async function thongKe(){
-  if (KHACH) return;      // fen 15/11 11h13 "chỉ có admin xem dc": máy dùng chung không có nút, không mở trang, API chặn
+  if (LA_CON()) return;      // fen 15/11 11h13 "chỉ có admin xem dc": máy dùng chung không có nút, không mở trang, API chặn
   try { history.replaceState(null, '', '#thongke'); } catch(e) {}
   stopPoll(); S.view = 'thongke'; S.jobId = null; renderJobs();
   S.tkKhoang = S.tkKhoang || 'hom';
@@ -3061,11 +3070,11 @@ function gyVe(){
   const d = S.gy, f = S.form, ds = (d.ds || []).filter(x => x.kenh === f.kenh), mays = (d.may || []).filter(x => x.kenh === f.kenh), moi = mays.filter(x => x.moi).length;
   const mo = !!store.get('poly-gy-mo', false), nMua = ds.filter(x => x.mua).length, lk = d.link || {};
   const tu = d.tu_luc && d.luc && d.luc >= d.tu_luc && d.luc - d.tu_luc < 900;
-  const st = d.dang ? (KHACH ? 'Máy shop đang cập nhật kho… (1–3 phút)' : esc(d.buoc || 'Đang đọc kho Polysto… (1–3 phút)')) : d.loi ? '⚠ ' + esc(d.loi) : d.luc
-    ? `${ds.length} gợi ý ${esc(KENH[f.kenh].ten)}${nMua ? ` (${nMua} theo mùa)` : ''}${mays.length ? ` · ${mays.length} dòng máy` : ` · kho chưa có máy ${esc(KENH[f.kenh].ten)}${KHACH || lk[f.kenh] ? '' : ' (🔗 thêm link kho ' + esc(KENH[f.kenh].ten) + ')'}`}${moi ? ` · <span class="moi">🆕 ${moi} mới về</span>` : ''} · cập nhật ${esc(henTxt(d.luc))}${tu ? ' (tự động)' : ''}${KHACH ? ' (máy shop)' : ''}${d.canh && !KHACH ? ` · <span class="moi" title="${esc(d.canh)}">⚠ ${esc(d.canh)}</span>` : ''}`
-    : KHACH ? 'Máy shop chưa cập nhật kho' : 'Chưa cập nhật: lưu 🔗 Link kho rồi bấm 🔄 Cập nhật kho (Chrome đã đăng nhập POLY mở link, chép tên máy + giá bán; tự cập nhật mỗi sáng 8h nếu bật; máy con xem được bản này)';
+  const st = d.dang ? (LA_CON() ? 'Máy shop đang cập nhật kho… (1–3 phút)' : esc(d.buoc || 'Đang đọc kho Polysto… (1–3 phút)')) : d.loi ? '⚠ ' + esc(d.loi) : d.luc
+    ? `${ds.length} gợi ý ${esc(KENH[f.kenh].ten)}${nMua ? ` (${nMua} theo mùa)` : ''}${mays.length ? ` · ${mays.length} dòng máy` : ` · kho chưa có máy ${esc(KENH[f.kenh].ten)}${LA_CON() || lk[f.kenh] ? '' : ' (🔗 thêm link kho ' + esc(KENH[f.kenh].ten) + ')'}`}${moi ? ` · <span class="moi">🆕 ${moi} mới về</span>` : ''} · cập nhật ${esc(henTxt(d.luc))}${tu ? ' (tự động)' : ''}${LA_CON() ? ' (máy shop)' : ''}${d.canh && !LA_CON() ? ` · <span class="moi" title="${esc(d.canh)}">⚠ ${esc(d.canh)}</span>` : ''}`
+    : LA_CON() ? 'Máy shop chưa cập nhật kho' : 'Chưa cập nhật: lưu 🔗 Link kho rồi bấm 🔄 Cập nhật kho (Chrome đã đăng nhập POLY mở link, chép tên máy + giá bán; tự cập nhật mỗi sáng 8h nếu bật; máy con xem được bản này)';
   setH(el, `<div class="gyhd"><b>💡 Gợi ý từ kho</b><span class="gyst${d.loi && !d.dang ? ' loi' : ''}">${st}</span>
-      ${ds.length || mays.length ? `<button class="btn ghost sm" id="gyMo">${mo ? 'Ẩn' : 'Xem'}</button>` : ''}${KHACH ? '' : `<button class="btn ghost sm" id="gyLink" title="Lưu link kho Polysto của từng kênh">🔗 Link kho</button><button class="btn ghost sm" id="gyQuet"${d.dang ? ' disabled' : ''} title="Mở link kho trên Chrome máy shop (hồ sơ iPad, đã đăng nhập POLY), chép tên máy · cấu hình · giá bán rồi đóng tab; sau đó 1 lượt Claude (Sonnet) gợi ý chủ đề. Máy con xem được bản mới nhất">🔄 Cập nhật kho</button>`}</div>
+      ${ds.length || mays.length ? `<button class="btn ghost sm" id="gyMo">${mo ? 'Ẩn' : 'Xem'}</button>` : ''}${LA_CON() ? '' : `<button class="btn ghost sm" id="gyLink" title="Lưu link kho Polysto của từng kênh">🔗 Link kho</button><button class="btn ghost sm" id="gyQuet"${d.dang ? ' disabled' : ''} title="Mở link kho trên Chrome máy shop (hồ sơ iPad, đã đăng nhập POLY), chép tên máy · cấu hình · giá bán rồi đóng tab; sau đó 1 lượt Claude (Sonnet) gợi ý chủ đề. Máy con xem được bản mới nhất">🔄 Cập nhật kho</button>`}</div>
     ${mo && (ds.length || mays.length) ? `<div class="gyds">${ds.map((x, i) => `<div class="gyi"><div class="t">${x.moi ? '<span class="gymoi">MỚI VỀ</span>' : ''}${x.mua ? '<span class="gymua">🎄 Theo mùa</span>' : `<b>${esc(x.may)}</b>${x.gia ? ' · ' + esc(x.gia) : ''}`}<span class="cd">${esc(x.chu_de)}</span>${x.ly_do ? `<i>${esc(x.ly_do)}</i>` : ''}</div><button class="btn sm" data-gy="${i}" title="${x.mua ? 'Điền chủ đề này' : 'Điền chủ đề này (app nhớ máy này để Claude lấy đúng giá trong kho)'}">Dùng</button></div>`).join('')}
       ${mays.length ? `<div class="gymay"><span>📦 Máy trong kho ${esc(KENH[f.kenh].ten)} (bấm 1 máy = điền vào ô Chủ đề)</span><div class="mys">${mays.map((x, i) => `<button data-gm="${i}" title="Điền ${esc(x.ten)} vào ô Chủ đề">${x.moi ? '<span class="gymoi">MỚI</span>' : ''}${esc(x.ten)}<i>${x.so ? ' · ' + esc(String(x.so)) + ' máy' : ''}${x.gia ? ' · ' + esc(x.gia) : ''}</i></button>`).join('')}</div></div>` : ''}
 </div>` : ''}`);
@@ -3114,7 +3123,7 @@ function storyDialog(){        // fen 16/11 12h06 "bỏ phần này" (tab Từ b
 async function storyTrang(id){
   try { history.replaceState(null, '', '#story' + (id ? '=' + id : '')); } catch(e) {}
   stopPoll(); S.view = 'story'; S.jobId = null; renderJobs();
-  const may = x => KHACH || !S.sbMay || (S.sbMay === 'chu' ? !x.khach : !!x.khach && mayKhoa(x.khach.ten) === S.sbMay);
+  const may = x => LA_CON() || !S.sbMay || (S.sbMay === 'chu' ? !x.khach : !!x.khach && mayKhoa(x.khach.ten) === S.sbMay);
   const ds = S.jobs.filter(x => x.status === 'xong' && may(x)).slice(0, 40);
   if (!id || !S.jobs.some(x => x.id === id)) id = (ds[0] || {}).id || '';
   S.stId = id;
@@ -3789,7 +3798,7 @@ $('#hoiTxt').oninput = hoiCao;
 $('#hoiTxt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#hoiGui').click(); } };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#hoiBox').hidden && !document.querySelector('.lb.on, dialog[open]')) hoiMo(false); });
 hoiVe(); hoiDoi();
-khoiDong().then(ok => ok && Promise.all([loadJobs(), loadNhap()])).then(v => { if (!v) return; if (location.hash === '#theme') return khoTheme(); if (location.hash === '#thongke' && !KHACH) return thongKe(); const hm = location.hash.match(/^#storymau(?:=([\w-]+))?$/); if (hm) return storyMau(hm[1] || ''); const hs = location.hash.match(/^#story(?:=([\w-]+))?$/); if (hs) return storyMau(''); const h = (location.hash.match(/bai=([\w-]+)/) || [])[1], moi = location.hash === '#moi'; const r = !moi && ((h && S.jobs.find(j => j.id === h)) || S.jobs.find(j => j.status === 'dang-chay')); r ? openJob(r.id) : newView(); });
+khoiDong().then(ok => ok && Promise.all([loadJobs(), loadNhap()])).then(v => { if (!v) return; if (location.hash === '#theme') return khoTheme(); if (location.hash === '#thongke' && !LA_CON()) return thongKe(); const hm = location.hash.match(/^#storymau(?:=([\w-]+))?$/); if (hm) return storyMau(hm[1] || ''); const hs = location.hash.match(/^#story(?:=([\w-]+))?$/); if (hs) return storyMau(''); const h = (location.hash.match(/bai=([\w-]+)/) || [])[1], moi = location.hash === '#moi'; const r = !moi && ((h && S.jobs.find(j => j.id === h)) || S.jobs.find(j => j.status === 'dang-chay')); r ? openJob(r.id) : newView(); });
 setInterval(() => { if (duocHoi('ds')) loadJobs(); }, 5000); setInterval(() => health(), 120000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { _hoiLuc.ds = Date.now(); loadJobs(); } });
 </script>
